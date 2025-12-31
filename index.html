@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PulseRate — Public Sentiment Intelligence</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            'sans': ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            'surface': {
+              '50': '#FAFAFA',
+              '100': '#F4F4F5',
+              '200': '#E4E4E7',
+              '300': '#D4D4D8',
+            },
+            'ink': {
+              '900': '#18181B',
+              '800': '#27272A',
+              '700': '#3F3F46',
+              '600': '#52525B',
+              '500': '#71717A',
+              '400': '#A1A1AA',
+              '300': '#D4D4D8',
+            },
+            'brand': {
+              '600': '#4338CA',
+              '500': '#4F46E5',
+              '400': '#6366F1',
+              '100': '#E0E7FF',
+              '50': '#EEF2FF',
+            },
+            'success': {
+              '600': '#059669',
+              '500': '#10B981',
+              '100': '#D1FAE5',
+              '50': '#ECFDF5',
+            },
+            'danger': {
+              '600': '#DC2626',
+              '500': '#EF4444',
+              '100': '#FEE2E2',
+              '50': '#FEF2F2',
+            },
+            'warning': {
+              '600': '#D97706',
+              '500': '#F59E0B',
+              '100': '#FEF3C7',
+              '50': '#FFFBEB',
+            }
+          },
+          boxShadow: {
+            'xs': '0 1px 2px rgba(0, 0, 0, 0.04)',
+            'sm': '0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04)',
+            'app': '0 0 0 1px rgba(0,0,0,0.03), 0 25px 50px -12px rgba(0, 0, 0, 0.15)',
+          },
+          maxWidth: {
+            'app': '420px',
+          },
+          fontSize: {
+            '2xs': ['0.65rem', { lineHeight: '1rem' }],
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    
+    .sentiment-track {
+      background: linear-gradient(90deg, 
+        #FCA5A5 0%, #FECACA 20%, #E4E4E7 40%, #E4E4E7 60%, #A7F3D0 80%, #6EE7B7 100%
+      );
+      position: relative;
+    }
+    
+    .sentiment-track::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.3) 0%, transparent 100%);
+      border-radius: inherit;
+    }
+    
+    .sentiment-thumb {
+      width: 16px;
+      height: 16px;
+      background: white;
+      border: 2px solid rgba(0,0,0,0.08);
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      transition: left 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    
+    .sentiment-thumb.animated { left: 50% !important; }
+    
+    .sentiment-thumb::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 6px;
+      height: 6px;
+      background: var(--thumb-color, #71717A);
+      border-radius: 50%;
+    }
+    
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    
+    .tap-feedback { transition: transform 0.1s ease, background-color 0.15s ease; }
+    .tap-feedback:active { transform: scale(0.98); }
+    
+    .poll-bar { transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+    
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+    
+    @keyframes trend-line { 0% { stroke-dashoffset: 100; } 100% { stroke-dashoffset: 0; } }
+    .trend-line { stroke-dasharray: 100; animation: trend-line 1.5s ease forwards; }
+    
+    .card-reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.5s ease, transform 0.5s ease; }
+    .card-reveal.visible { opacity: 1; transform: translateY(0); }
+    
+    input[type="range"] { -webkit-appearance: none; width: 100%; height: 8px; border-radius: 4px; outline: none; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px; height: 24px;
+      background: white;
+      border: 2px solid #E4E4E7;
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { border-color: #4F46E5; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.3); }
+  </style>
+</head>
+
+<body class="bg-surface-100 font-sans antialiased text-ink-900">
+  
+  <div class="min-h-screen flex justify-center bg-gradient-to-b from-surface-100 to-surface-200">
+    
+    <div class="w-full max-w-app bg-white min-h-screen relative lg:my-6 lg:rounded-2xl lg:min-h-0 lg:h-[calc(100vh-48px)] lg:overflow-hidden lg:shadow-app lg:border lg:border-surface-200">
+      
+      <div class="h-full overflow-y-auto hide-scrollbar pb-24" id="mainScroll">
+        
+        <!-- ═══════════════════════════════════════════════════ -->
+        <!-- TOP HEADER                                          -->
+        <!-- ═══════════════════════════════════════════════════ -->
+        <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-surface-200">
+          <div class="px-4 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 bg-ink-900 rounded-lg flex items-center justify-center">
+                <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none">
+                  <path d="M3 12h4l3-9 4 18 3-9h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <span class="text-base font-semibold tracking-tight">PulseRate</span>
+            </div>
+            
+            <div class="flex items-center gap-1">
+              <button class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-surface-100 transition-colors tap-feedback relative">
+                <svg class="w-5 h-5 text-ink-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                </svg>
+                <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-danger-500 rounded-full ring-2 ring-white"></span>
+              </button>
+              
+              <button class="w-9 h-9 rounded-lg bg-surface-100 flex items-center justify-center tap-feedback" onclick="toggleProfileMenu()">
+                <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&h=80&fit=crop&crop=face" alt="Profile" class="w-6 h-6 rounded-md object-cover">
+              </button>
+            </div>
+          </div>
+        </header>
+
+
+        <!-- ═══════════════════════════════════════════════════ -->
+<!-- HERO SECTION                                       -->
+<!-- ═══════════════════════════════════════════════════ -->
+<section class="px-4 pt-6 pb-6">
+  
+  <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-50 via-white to-surface-50 border border-surface-200 shadow-xs">
+    
+    <!-- Subtle background pattern -->
+    <div class="absolute inset-0 opacity-[0.35]">
+      <svg class="w-full h-full" viewBox="0 0 200 120" preserveAspectRatio="none">
+        <path d="M0,80 Q40,60 80,70 T160,65 T200,75 V120 H0 Z"
+              fill="currentColor"
+              class="text-brand-100"/>
+      </svg>
+    </div>
+    
+    <div class="relative p-5">
+      
+      <!-- Tag -->
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-brand-100 text-brand-600 rounded-full text-2xs font-medium mb-3">
+        <span class="w-1.5 h-1.5 bg-brand-500 rounded-full"></span>
+        Live public sentiment
+      </div>
+      
+      <!-- Title -->
+      <h1 class="text-xl font-semibold text-ink-900 leading-snug">
+        Measure what the public <br>
+        <span class="text-brand-600">really feels</span>
+      </h1>
+      
+      <!-- Subtitle -->
+      <p class="text-sm text-ink-500 mt-2 leading-relaxed">
+        PulseRate analyzes real-time public sentiment across leaders,
+        policies, and trending topics — powered by community votes.
+      </p>
+      
+      <!-- CTA Row -->
+      <div class="mt-4 flex items-center gap-3">
+        <button class="h-9 px-4 bg-ink-900 text-white text-xs font-semibold rounded-lg hover:bg-ink-800 transition-colors tap-feedback">
+          Explore Trends
+        </button>
+        <button class="h-9 px-4 bg-white border border-surface-200 text-ink-700 text-xs font-medium rounded-lg hover:bg-surface-50 transition-colors tap-feedback">
+          How it works
+        </button>
+      </div>
+      
+      <!-- Mini Stats -->
+      <div class="mt-5 flex items-center gap-5">
+        <div>
+          <p class="text-xs font-semibold text-ink-900">2.4M+</p>
+          <p class="text-2xs text-ink-500">Votes</p>
+        </div>
+        <div class="h-6 w-px bg-surface-200"></div>
+        <div>
+          <p class="text-xs font-semibold text-ink-900">1.8K+</p>
+          <p class="text-2xs text-ink-500">Profiles</p>
+        </div>
+        <div class="h-6 w-px bg-surface-200"></div>
+        <div>
+          <p class="text-xs font-semibold text-ink-900">Live</p>
+          <p class="text-2xs text-ink-500">Updates</p>
+        </div>
+      </div>
+      
+    </div>
+  </div>
+</section>
+
+   
+
+        
+        <!-- ═══════════════════════════════════════════════════ -->
+        <!-- HERO / GREETING                                     -->
+        <!-- ═══════════════════════════════════════════════════ -->
+        <section class="px-4 pt-5 pb-4">
+          <p class="text-ink-500 text-sm">Welcome back</p>
+          <h1 class="text-xl font-semibold text-ink-900 mt-0.5">Public Sentiment Dashboard</h1>
+          
+          <div class="mt-4 flex gap-2">
+            <div class="flex-1 bg-surface-50 border border-surface-200 rounded-xl p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-2xs font-medium text-ink-500 uppercase tracking-wide">Total Votes</span>
+                <svg class="w-4 h-4 text-success-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+                </svg>
+              </div>
+              <p class="text-lg font-semibold text-ink-900 mt-1">2.4M</p>
+              <p class="text-2xs text-success-600 mt-0.5">+12.5% this week</p>
+            </div>
+            <div class="flex-1 bg-surface-50 border border-surface-200 rounded-xl p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-2xs font-medium text-ink-500 uppercase tracking-wide">Profiles</span>
+                <span class="text-2xs font-medium text-brand-500">Live</span>
+              </div>
+              <p class="text-lg font-semibold text-ink-900 mt-1">1,847</p>
+              <p class="text-2xs text-ink-500 mt-0.5">24 added today</p>
+            </div>
+            <div class="flex-1 bg-surface-50 border border-surface-200 rounded-xl p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-2xs font-medium text-ink-500 uppercase tracking-wide">Avg PSI</span>
+                <svg class="w-4 h-4 text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/>
+                </svg>
+              </div>
+              <p class="text-lg font-semibold text-ink-900 mt-1">+18</p>
+              <p class="text-2xs text-ink-500 mt-0.5">Stable trend</p>
+            </div>
+          </div>
+        </section>
+        
+        <!-- ═══════════════════════════════════════════════════ -->
+        <!-- SEARCH                                              -->
+        <!-- ═══════════════════════════════════════════════════ -->
+        <section class="px-4 pb-3">
+          <div class="relative">
+            <input type="text" placeholder="Search profiles or polls..." class="w-full h-11 pl-10 pr-4 bg-surface-50 border border-surface-200 rounded-xl text-sm text-ink-900 placeholder-ink-400 focus:outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100 transition-all">
+            <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+          </div>
+        </section>
+        
+        <!-- ═══════════════════════════════════════════════════ -->
+        <!-- CATEGORY FILTERS                                    -->
+        <!-- ═══════════════════════════════════════════════════ -->
+        <section class="px-4 pb-5">
+          <div class="flex gap-2 overflow-x-auto hide-scrollbar -mx-4 px-4">
+            <button class="px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap bg-ink-900 text-white transition-all tap-feedback" onclick="setActiveChip(this)">All</button>
+            <button class="px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap bg-surface-100 text-ink-600 hover:bg-surface-200 transition-all tap-feedback" onclick="setActiveChip(this)">Politicians</button>
+            <button class="px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap bg-surface-100 text-ink-600 hover:bg-surface-200 transition-all tap-feedback" onclick="setActiveChip(this)">Business</button>
+            <button class="px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap bg-surface-100 text-ink-600 hover:bg-surface-200 transition-all tap-feedback" onclick="setActiveChip(this)">Entertainment</button>
+            <button class="px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap bg-surface-100 text-ink-600 hover:bg-surface-200 transition-all tap-feedback" onclick="setActiveChip(this)">Sports</button>
+            <button class="px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap bg-surface-100 text-ink-600 hover:bg-surface-200 transition-all tap-feedback" onclick="setActiveChip(this)">Tech</button>
+          </div>
+        </section>
+        
+        <!-- ═══════════════════════════════════════════════════ -->
+        <!-- BREAKING TRENDS                                     -->
+        <!-- ═══════════════════════════════════════════════════ -->
+        <section class="px-4 pb-6">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 bg-danger-500 rounded-full pulse-dot"></span>
+              <h2 class="text-sm font-semibold text-ink-900">Breaking Trends</h2>
+            </div>
+            <button class="text-xs font-medium text-brand-500 tap-feedback">View All</button>
+          </div>
+          
+          <div class="flex gap-3 overflow-x-auto hide-scrollbar -mx-4 px-4 pb-1">
+            
+            <!-- Trend Card 1 -->
+            <div class="flex-shrink-0 w-64 bg-gradient-to-br from-danger-50 to-white border border-danger-100 rounded-xl p-3.5">
+              <div class="flex items-start justify-between mb-2">
+                <span class="px-2 py-0.5 bg-danger-500 text-white text-2xs font-semibold rounded uppercase tracking-wide">Major Shift</span>
+                <span class="text-2xs text-ink-500">12m ago</span>
+              </div>
+              <h3 class="text-sm font-semibold text-ink-900 leading-snug mb-2">Sen. Marcus Webb sentiment drops sharply after policy announcement</h3>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=60&h=60&fit=crop&crop=face" class="w-6 h-6 rounded-full object-cover">
+                  <span class="text-xs text-ink-600">Marcus Webb</span>
+                </div>
+                <div class="flex items-center gap-1 text-danger-600">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
+                  </svg>
+                  <span class="text-xs font-semibold">-24 pts</span>
+                </div>
+              </div>
+              <div class="mt-3 h-10">
+                <svg viewBox="0 0 200 40" class="w-full h-full">
+                  <path d="M0,20 Q30,18 50,15 T100,22 T150,10 T200,35" fill="none" stroke="#FCA5A5" stroke-width="2" class="trend-line"/>
+                  <circle cx="200" cy="35" r="3" fill="#EF4444"/>
+                </svg>
+              </div>
+            </div>
+            
+            <!-- Trend Card 2 -->
+            <div class="flex-shrink-0 w-64 bg-gradient-to-br from-success-50 to-white border border-success-100 rounded-xl p-3.5">
+              <div class="flex items-start justify-between mb-2">
+                <span class="px-2 py-0.5 bg-success-500 text-white text-2xs font-semibold rounded uppercase tracking-wide">Rising Fast</span>
+                <span class="text-2xs text-ink-500">34m ago</span>
+              </div>
+              <h3 class="text-sm font-semibold text-ink-900 leading-snug mb-2">Gov. Mitchell approval surges following infrastructure bill</h3>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?w=60&h=60&fit=crop&crop=face" class="w-6 h-6 rounded-full object-cover">
+                  <span class="text-xs text-ink-600">John Mitchell</span>
+                </div>
+                <div class="flex items-center gap-1 text-success-600">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+                  </svg>
+                  <span class="text-xs font-semibold">+18 pts</span>
+                </div>
+              </div>
+              <div class="mt-3 h-10">
+                <svg viewBox="0 0 200 40" class="w-full h-full">
+                  <path d="M0,35 Q30,32 50,28 T100,20 T150,12 T200,5" fill="none" stroke="#6EE7B7" stroke-width="2" class="trend-line"/>
+                  <circle cx="200" cy="5" r="3" fill="#10B981"/>
+                </svg>
+              </div>
+            </div>
+            
+            <!-- Trend Card 3 -->
+            <div class="flex-shrink-0 w-64 bg-gradient-to-br from-warning-50 to-white border border-warning-100 rounded-xl p-3.5">
+              <div class="flex items-start justify-between mb-2">
+                <span class="px-2 py-0.5 bg-warning-500 text-white text-2xs font-semibold rounded uppercase tracking-wide">Hot Topic</span>
+                <span class="text-2xs text-ink-500">1h ago</span>
+              </div>
+              <h3 class="text-sm font-semibold text-ink-900 leading-snug mb-2">Climate policy poll sees record participation — 50K votes in 2 hours</h3>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-6 h-6 rounded-full bg-brand-100 flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                  </div>
+                  <span class="text-xs text-ink-600">Active Poll</span>
+                </div>
+                <div class="flex items-center gap-1 text-brand-600">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                  <span class="text-xs font-semibold">50.2K</span>
+                </div>
+              </div>
+              <div class="mt-3 bg-surface-200 rounded-full h-1.5 overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-warning-500 to-warning-400 rounded-full" style="width: 78%;"></div>
+              </div>
+            </div>
+            
+            <!-- Trend Card 4 -->
+            <div class="flex-shrink-0 w-64 bg-gradient-to-br from-surface-100 to-white border border-surface-200 rounded-xl p-3.5">
+              <div class="flex items-start justify-between mb-2">
+                <span class="px-2 py-0.5 bg-ink-700 text-white text-2xs font-semibold rounded uppercase tracking-wide">Polarizing</span>
+                <span class="text-2xs text-ink-500">2h ago</span>
+              </div>
+              <h3 class="text-sm font-semibold text-ink-900 leading-snug mb-2">Tech CEO Sarah Chen faces divided public opinion on AI stance</h3>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=60&h=60&fit=crop&crop=face" class="w-6 h-6 rounded-full object-cover">
+                  <span class="text-xs text-ink-600">Sarah Chen</span>
+                </div>
+                <div class="flex items-center gap-1 text-ink-600">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+                  </svg>
+                  <span class="text-xs font-semibold">±32 pts</span>
+                </div>
+              </div>
+              <div class="mt-3 flex gap-0.5 h-1.5">
+                <div class="flex-1 bg-danger-400 rounded-l-full"></div>
+                <div class="flex-1 bg-success-400 rounded-r-full"></div>
+              </div>
+            </div>
+            
+          </div>
+        </section>
+        
+        <!-- ═══════════════════════════════════════════════════ -->
+        <!-- PROFILE CARDS - UPDATED DESIGN                      -->
+        <!-- ═══════════════════════════════════════════════════ -->
+        <section class="px-4 pb-6">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-ink-900">Trending Profiles</h2>
+            <button class="text-xs font-medium text-brand-500 tap-feedback">See All</button>
+          </div>
+          
+          <div class="space-y-3" id="profileCardsContainer">
+            
+            <!-- ══════════════════════════════════════════════ -->
+            <!-- PROFILE CARD 1 - Growing                        -->
+            <!-- ══════════════════════════════════════════════ -->
+            <article class="profile-card card-reveal bg-white border border-surface-200 rounded-xl p-4 shadow-xs hover:shadow-sm transition-shadow" data-sentiment="68">
+              
+              <!-- Header Row -->
+              <div class="flex items-start gap-3">
+                <!-- Avatar -->
+                <div class="relative flex-shrink-0">
+                  <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?w=100&h=100&fit=crop&crop=face" alt="John Mitchell" class="w-11 h-11 rounded-xl object-cover">
+                  <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-success-500 rounded-full flex items-center justify-center ring-2 ring-white">
+                    <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                    </svg>
+                  </span>
+                </div>
+                
+                <!-- Info -->
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-sm font-semibold text-ink-900 truncate">John Mitchell</h3>
+                    <!-- Status Badge - Growing -->
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-success-50 border border-success-200 rounded text-2xs font-medium text-success-700">
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                      </svg>
+                      Growing
+                    </span>
+                  </div>
+                  <p class="text-xs text-ink-500 mt-0.5">Governor • State Politics</p>
+                </div>
+                
+                <!-- Bookmark -->
+                <button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface-100 transition-colors tap-feedback" onclick="toggleBookmark(this)">
+                  <svg class="w-4 h-4 text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                  </svg>
+                </button>
+              </div>
+              
+              <!-- Sentiment Meter -->
+              <div class="mt-4">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-2xs font-medium text-ink-400 uppercase tracking-wider">PSI Score</span>
+                  <span class="sentiment-value text-sm font-bold text-success-600" data-target="68">0</span>
+                </div>
+                
+                <div class="relative h-1.5 rounded-full sentiment-track">
+                  <div class="sentiment-thumb animated" data-target="84" style="--thumb-color: #059669;"></div>
+                </div>
+                
+                <div class="flex justify-between mt-1">
+                  <span class="text-2xs text-ink-300">-100</span>
+                  <span class="text-2xs text-ink-300">0</span>
+                  <span class="text-2xs text-ink-300">+100</span>
+                </div>
+              </div>
+              
+              <!-- Footer Stats & Actions -->
+              <div class="mt-4 flex items-center justify-between">
+                <!-- Vote Count -->
+                <div class="flex items-center gap-3">
+                  <div class="flex items-center gap-1.5 text-ink-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span class="text-xs font-medium">147.2K</span>
+                  </div>
+                  <span class="text-2xs text-ink-400">votes</span>
+                </div>
+                
+                <!-- Actions -->
+                <div class="flex gap-2">
+                  <button class="h-8 px-3 bg-surface-100 text-ink-600 text-xs font-medium rounded-lg hover:bg-surface-200 transition-colors tap-feedback">
+                    Profile
+                  </button>
+                  <button class="h-8 px-4 bg-ink-900 text-white text-xs font-medium rounded-lg hover:bg-ink-800 transition-colors tap-feedback flex items-center gap-1.5" onclick="openVoteModal('John Mitchell', 'Governor • State Politics', 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=100&h=100&fit=crop&crop=face')">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Vote
+                  </button>
+                </div>
+              </div>
+            </article>
+            
+            <!-- ══════════════════════════════════════════════ -->
+            <!-- PROFILE CARD 2 - Stable                         -->
+            <!-- ══════════════════════════════════════════════ -->
+            <article class="profile-card card-reveal bg-white border border-surface-200 rounded-xl p-4 shadow-xs hover:shadow-sm transition-shadow" data-sentiment="8">
+              
+              <div class="flex items-start gap-3">
+                <div class="relative flex-shrink-0">
+                  <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&h=100&fit=crop&crop=face" alt="Sarah Chen" class="w-11 h-11 rounded-xl object-cover">
+                  <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-brand-500 rounded-full flex items-center justify-center ring-2 ring-white">
+                    <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                    </svg>
+                  </span>
+                </div>
+                
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-sm font-semibold text-ink-900 truncate">Sarah Chen</h3>
+                    <!-- Status Badge - Stable -->
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-surface-100 border border-surface-300 rounded text-2xs font-medium text-ink-600">
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/>
+                      </svg>
+                      Stable
+                    </span>
+                  </div>
+                  <p class="text-xs text-ink-500 mt-0.5">CEO, TechVision • Technology</p>
+                </div>
+                
+                <button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface-100 transition-colors tap-feedback" onclick="toggleBookmark(this)">
+                  <svg class="w-4 h-4 text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                  </svg>
+                </button>
+              </div>
+              
+              <div class="mt-4">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-2xs font-medium text-ink-400 uppercase tracking-wider">PSI Score</span>
+                  <span class="sentiment-value text-sm font-bold text-ink-600" data-target="8">0</span>
+                </div>
+                
+                <div class="relative h-1.5 rounded-full sentiment-track">
+                  <div class="sentiment-thumb animated" data-target="54" style="--thumb-color: #71717A;"></div>
+                </div>
+                
+                <div class="flex justify-between mt-1">
+                  <span class="text-2xs text-ink-300">-100</span>
+                  <span class="text-2xs text-ink-300">0</span>
+                  <span class="text-2xs text-ink-300">+100</span>
+                </div>
+              </div>
+              
+              <div class="mt-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="flex items-center gap-1.5 text-ink-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span class="text-xs font-medium">89.5K</span>
+                  </div>
+                  <span class="text-2xs text-ink-400">votes</span>
+                </div>
+                
+                <div class="flex gap-2">
+                  <button class="h-8 px-3 bg-surface-100 text-ink-600 text-xs font-medium rounded-lg hover:bg-surface-200 transition-colors tap-feedback">
+                    Profile
+                  </button>
+                  <button class="h-8 px-4 bg-ink-900 text-white text-xs font-medium rounded-lg hover:bg-ink-800 transition-colors tap-feedback flex items-center gap-1.5" onclick="openVoteModal('Sarah Chen', 'CEO, TechVision • Technology', 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&h=100&fit=crop&crop=face')">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Vote
+                  </button>
+                </div>
+              </div>
+            </article>
+            
+            <!-- ══════════════════════════════════════════════ -->
+            <!-- PROFILE CARD 3 - Declining                      -->
+            <!-- ══════════════════════════════════════════════ -->
+            <article class="profile-card card-reveal bg-white border border-surface-200 rounded-xl p-4 shadow-xs hover:shadow-sm transition-shadow" data-sentiment="-42">
+              
+              <div class="flex items-start gap-3">
+                <div class="relative flex-shrink-0">
+                  <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face" alt="Marcus Webb" class="w-11 h-11 rounded-xl object-cover">
+                </div>
+                
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-sm font-semibold text-ink-900 truncate">Marcus Webb</h3>
+                    <!-- Status Badge - Declining -->
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-danger-50 border border-danger-200 rounded text-2xs font-medium text-danger-700">
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0v-8m0 8l-8-8-4 4-6-6"/>
+                      </svg>
+                      Declining
+                    </span>
+                  </div>
+                  <p class="text-xs text-ink-500 mt-0.5">Senator • Federal Politics</p>
+                </div>
+                
+                <button class="w-8 h-8 flex items-center justify-center rounded-lg bg-brand-50 tap-feedback bookmarked" onclick="toggleBookmark(this)">
+                  <svg class="w-4 h-4 text-brand-500" fill="currentColor" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                  </svg>
+                </button>
+              </div>
+              
+              <div class="mt-4">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-2xs font-medium text-ink-400 uppercase tracking-wider">PSI Score</span>
+                  <span class="sentiment-value text-sm font-bold text-danger-600" data-target="-42">0</span>
+                </div>
+                
+                <div class="relative h-1.5 rounded-full sentiment-track">
+                  <div class="sentiment-thumb animated" data-target="29" style="--thumb-color: #DC2626;"></div>
+                </div>
+                
+                <div class="flex justify-between mt-1">
+                  <span class="text-2xs text-ink-300">-100</span>
+                  <span class="text-2xs text-ink-300">0</span>
+                  <span class="text-2xs text-ink-300">+100</span>
+                </div>
+              </div>
+              
+              <div class="mt-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="flex items-center gap-1.5 text-ink-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span class="text-xs font-medium">203.1K</span>
+                  </div>
+                  <span class="text-2xs text-ink-400">votes</span>
+                </div>
+                
+                <div class="flex gap-2">
+                  <button class="h-8 px-3 bg-surface-100 text-ink-600 text-xs font-medium rounded-lg hover:bg-surface-200 transition-colors tap-feedback">
+                    Profile
+                  </button>
+                  <button class="h-8 px-4 bg-ink-900 text-white text-xs font-medium rounded-lg hover:bg-ink-800 transition-colors tap-feedback flex items-center gap-1.5" onclick="openVoteModal('Marcus Webb', 'Senator • Federal Politics', 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face')">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Vote
+                  </button>
+                </div>
+              </div>
+            </article>
+            
+            <!-- ══════════════════════════════════════════════ -->
+            <!-- PROFILE CARD 4 - Trending                       -->
+            <!-- ══════════════════════════════════════════════ -->
+            <article class="profile-card card-reveal bg-white border border-surface-200 rounded-xl p-4 shadow-xs hover:shadow-sm transition-shadow" data-sentiment="91">
+              
+              <div class="flex items-start gap-3">
+                <div class="relative flex-shrink-0">
+                  <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face" alt="David Park" class="w-11 h-11 rounded-xl object-cover">
+                  <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-success-500 rounded-full flex items-center justify-center ring-2 ring-white">
+                    <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                    </svg>
+                  </span>
+                </div>
+                
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-sm font-semibold text-ink-900 truncate">David Park</h3>
+                    <!-- Status Badge - Trending -->
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-brand-50 border border-brand-200 rounded text-2xs font-medium text-brand-700">
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z"/>
+                      </svg>
+                      Trending
+                    </span>
+                  </div>
+                  <p class="text-xs text-ink-500 mt-0.5">Philanthropist • Non-Profit</p>
+                </div>
+                
+                <button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface-100 transition-colors tap-feedback" onclick="toggleBookmark(this)">
+                  <svg class="w-4 h-4 text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                  </svg>
+                </button>
+              </div>
+              
+              <div class="mt-4">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-2xs font-medium text-ink-400 uppercase tracking-wider">PSI Score</span>
+                  <span class="sentiment-value text-sm font-bold text-success-600" data-target="91">0</span>
+                </div>
+                
+                <div class="relative h-1.5 rounded-full sentiment-track">
+                  <div class="sentiment-thumb animated" data-target="95.5" style="--thumb-color: #059669;"></div>
+                </div>
+                
+                <div class="flex justify-between mt-1">
+                  <span class="text-2xs text-ink-300">-100</span>
+                  <span class="text-2xs text-ink-300">0</span>
+                  <span class="text-2xs text-ink-300">+100</span>
+                </div>
+              </div>
+              
+              <div class="mt-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="flex items-center gap-1.5 text-ink-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span class="text-xs font-medium">56.8K</span>
+                  </div>
+                  <span class="text-2xs text-ink-400">votes</span>
+                </div>
+                
+                <div class="flex gap-2">
+                  <button class="h-8 px-3 bg-surface-100 text-ink-600 text-xs font-medium rounded-lg hover:bg-surface-200 transition-colors tap-feedback">
+                    Profile
+                  </button>
+                  <button class="h-8 px-4 bg-ink-900 text-white text-xs font-medium rounded-lg hover:bg-ink-800 transition-colors tap-feedback flex items-center gap-1.5" onclick="openVoteModal('David Park', 'Philanthropist • Non-Profit', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face')">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Vote
+                  </button>
+                </div>
+              </div>
+            </article>
+            
+            <!-- ══════════════════════════════════════════════ -->
+            <!-- PROFILE CARD 5 - Volatile                       -->
+            <!-- ══════════════════════════════════════════════ -->
+            <article class="profile-card card-reveal bg-white border border-surface-200 rounded-xl p-4 shadow-xs hover:shadow-sm transition-shadow" data-sentiment="-12">
+              
+              <div class="flex items-start gap-3">
+                <div class="relative flex-shrink-0">
+                  <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face" alt="Michael Torres" class="w-11 h-11 rounded-xl object-cover">
+                </div>
+                
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-sm font-semibold text-ink-900 truncate">Michael Torres</h3>
+                    <!-- Status Badge - Volatile -->
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-warning-50 border border-warning-200 rounded text-2xs font-medium text-warning-700">
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                      </svg>
+                      Volatile
+                    </span>
+                  </div>
+                  <p class="text-xs text-ink-500 mt-0.5">Sports Analyst • Media</p>
+                </div>
+                
+                <button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface-100 transition-colors tap-feedback" onclick="toggleBookmark(this)">
+                  <svg class="w-4 h-4 text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                  </svg>
+                </button>
+              </div>
+              
+              <div class="mt-4">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-2xs font-medium text-ink-400 uppercase tracking-wider">PSI Score</span>
+                  <span class="sentiment-value text-sm font-bold text-ink-600" data-target="-12">0</span>
+                </div>
+                
+                <div class="relative h-1.5 rounded-full sentiment-track">
+                  <div class="sentiment-thumb animated" data-target="44" style="--thumb-color: #71717A;"></div>
+                </div>
+                
+                <div class="flex justify-between mt-1">
+                  <span class="text-2xs text-ink-300">-100</span>
+                  <span class="text-2xs text-ink-300">0</span>
+                  <span class="text-2xs text-ink-300">+100</span>
+                </div>
+              </div>
+              
+              <div class="mt-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="flex items-center gap-1.5 text-ink-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span class="text-xs font-medium">34.7K</span>
+                  </div>
+                  <span class="text-2xs text-ink-400">votes</span>
+                </div>
+                
+                <div class="flex gap-2">
+                  <button class="h-8 px-3 bg-surface-100 text-ink-600 text-xs font-medium rounded-lg hover:bg-surface-200 transition-colors tap-feedback">
+                    Profile
+                  </button>
+                  <button class="h-8 px-4 bg-ink-900 text-white text-xs font-medium rounded-lg hover:bg-ink-800 transition-colors tap-feedback flex items-center gap-1.5" onclick="openVoteModal('Michael Torres', 'Sports Analyst • Media', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face')">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Vote
+                  </button>
+                </div>
+              </div>
+            </article>
+            
+          </div>
+        </section>
+        
+        <!-- ═══════════════════════════════════════════════════ -->
+        <!-- ACTIVE POLLS                                        -->
+        <!-- ═══════════════════════════════════════════════════ -->
+        <section class="px-4 pb-6">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-ink-900">Active Polls</h2>
+            <button class="text-xs font-medium text-brand-500 tap-feedback">See All</button>
+          </div>
+          
+          <div class="space-y-3">
+            
+            <!-- Poll Card 1 -->
+            <article class="bg-white border border-surface-200 rounded-xl p-4 shadow-xs">
+              <div class="flex items-start gap-3 mb-3">
+                <div class="w-8 h-8 bg-brand-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                  </svg>
+                </div>
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-2xs font-medium text-brand-600 uppercase tracking-wide">Trending</span>
+                    <span class="text-2xs text-ink-400">• 2h ago</span>
+                  </div>
+                  <h3 class="text-sm font-medium text-ink-900 leading-snug">Should remote work become a permanent option for government employees?</h3>
+                </div>
+              </div>
+              
+              <div class="space-y-2 mb-3">
+                <div class="relative">
+                  <div class="h-9 bg-brand-50 rounded-lg overflow-hidden">
+                    <div class="poll-bar h-full bg-brand-100 rounded-lg" style="width: 67%;"></div>
+                  </div>
+                  <div class="absolute inset-0 flex items-center justify-between px-3">
+                    <span class="text-xs font-medium text-ink-700">Yes, definitely</span>
+                    <span class="text-xs font-semibold text-brand-600">67%</span>
+                  </div>
+                </div>
+                <div class="relative">
+                  <div class="h-9 bg-surface-100 rounded-lg overflow-hidden">
+                    <div class="poll-bar h-full bg-surface-200 rounded-lg" style="width: 23%;"></div>
+                  </div>
+                  <div class="absolute inset-0 flex items-center justify-between px-3">
+                    <span class="text-xs font-medium text-ink-700">Hybrid only</span>
+                    <span class="text-xs font-semibold text-ink-500">23%</span>
+                  </div>
+                </div>
+                <div class="relative">
+                  <div class="h-9 bg-surface-100 rounded-lg overflow-hidden">
+                    <div class="poll-bar h-full bg-surface-200 rounded-lg" style="width: 10%;"></div>
+                  </div>
+                  <div class="absolute inset-0 flex items-center justify-between px-3">
+                    <span class="text-xs font-medium text-ink-700">No, office only</span>
+                    <span class="text-xs font-semibold text-ink-500">10%</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="flex items-center justify-between pt-3 border-t border-surface-100">
+                <div class="flex items-center gap-3">
+                  <span class="text-2xs text-ink-500 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    12.4K
+                  </span>
+                  <span class="text-2xs text-ink-500 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    3d left
+                  </span>
+                </div>
+                <button class="text-2xs font-medium text-brand-500 tap-feedback">Share</button>
+              </div>
+            </article>
+            
+            <!-- Poll Card 2 - Not Voted -->
+            <article class="bg-white border border-surface-200 rounded-xl p-4 shadow-xs">
+              <div class="flex items-start gap-3 mb-3">
+                <div class="w-8 h-8 bg-warning-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <svg class="w-4 h-4 text-warning-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                </div>
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-2xs font-medium text-warning-600 uppercase tracking-wide">Economy</span>
+                    <span class="text-2xs text-ink-400">• 5h ago</span>
+                  </div>
+                  <h3 class="text-sm font-medium text-ink-900 leading-snug">What's your confidence level in the current economic recovery?</h3>
+                </div>
+              </div>
+              
+              <div class="space-y-2 mb-3" id="pollOptions1">
+                <button class="w-full h-10 px-3 bg-surface-50 border border-surface-200 hover:border-brand-300 hover:bg-brand-50 rounded-lg text-xs font-medium text-ink-700 text-left transition-all tap-feedback" onclick="votePoll(this, 'Very confident')">
+                  Very confident
+                </button>
+                <button class="w-full h-10 px-3 bg-surface-50 border border-surface-200 hover:border-brand-300 hover:bg-brand-50 rounded-lg text-xs font-medium text-ink-700 text-left transition-all tap-feedback" onclick="votePoll(this, 'Somewhat confident')">
+                  Somewhat confident
+                </button>
+                <button class="w-full h-10 px-3 bg-surface-50 border border-surface-200 hover:border-brand-300 hover:bg-brand-50 rounded-lg text-xs font-medium text-ink-700 text-left transition-all tap-feedback" onclick="votePoll(this, 'Not confident')">
+                  Not confident
+                </button>
+                <button class="w-full h-10 px-3 bg-surface-50 border border-surface-200 hover:border-brand-300 hover:bg-brand-50 rounded-lg text-xs font-medium text-ink-700 text-left transition-all tap-feedback" onclick="votePoll(this, 'Uncertain')">
+                  Uncertain
+                </button>
+              </div>
+              
+              <div class="flex items-center justify-between pt-3 border-t border-surface-100">
+                <div class="flex items-center gap-3">
+                  <span class="text-2xs text-ink-500 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    8.7K
+                  </span>
+                  <span class="text-2xs text-ink-500 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    5d left
+                  </span>
+                </div>
+                <button class="text-2xs font-medium text-brand-500 tap-feedback">Share</button>
+              </div>
+            </article>
+            
+            <!-- Poll Card 3 - Binary -->
+            <article class="bg-white border border-surface-200 rounded-xl overflow-hidden shadow-xs">
+              <div class="h-24 bg-gradient-to-br from-ink-800 to-ink-900 relative overflow-hidden">
+                <div class="absolute inset-0 opacity-10">
+                  <svg class="w-full h-full" viewBox="0 0 200 100" preserveAspectRatio="none">
+                    <path d="M0,50 Q50,30 100,50 T200,50 V100 H0 Z" fill="currentColor" class="text-white"/>
+                  </svg>
+                </div>
+                <div class="absolute inset-0 flex items-center justify-center">
+                  <div class="text-center">
+                    <span class="text-2xl mb-1 block">🌍</span>
+                    <span class="text-2xs font-medium text-white/70 uppercase tracking-wide">Climate Policy</span>
+                  </div>
+                </div>
+                <div class="absolute top-2.5 right-2.5">
+                  <span class="px-1.5 py-0.5 bg-danger-500 text-white text-2xs font-semibold rounded">Ends Today</span>
+                </div>
+              </div>
+              
+              <div class="p-4">
+                <h3 class="text-sm font-medium text-ink-900 leading-snug mb-3">Should carbon tax be increased for large corporations?</h3>
+                
+                <div class="flex gap-2 mb-3">
+                  <div class="flex-1 bg-success-50 border border-success-100 rounded-lg p-2.5 text-center">
+                    <p class="text-base font-bold text-success-600">54%</p>
+                    <p class="text-2xs text-success-700 font-medium">Yes</p>
+                    <p class="text-2xs text-success-600 mt-0.5">18.5K</p>
+                  </div>
+                  <div class="flex-1 bg-danger-50 border border-danger-100 rounded-lg p-2.5 text-center">
+                    <p class="text-base font-bold text-danger-600">46%</p>
+                    <p class="text-2xs text-danger-700 font-medium">No</p>
+                    <p class="text-2xs text-danger-600 mt-0.5">15.7K</p>
+                  </div>
+                </div>
+                
+                <div class="flex items-center justify-between pt-3 border-t border-surface-100">
+                  <span class="text-2xs text-ink-500">34.2K total votes</span>
+                  <button class="text-2xs font-medium text-brand-500 tap-feedback">Share</button>
+                </div>
+              </div>
+            </article>
+            
+          </div>
+        </section>
+        
+        <!-- ═══════════════════════════════════════════════════ -->
+        <!-- RECENT ACTIVITY                                     -->
+        <!-- ═══════════════════════════════════════════════════ -->
+        <section class="px-4 pb-8">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-ink-900">Recent Activity</h2>
+            <button class="text-xs font-medium text-brand-500 tap-feedback">View All</button>
+          </div>
+          
+          <div class="space-y-2">
+            <div class="flex items-center gap-3 p-3 bg-surface-50 border border-surface-100 rounded-xl">
+              <div class="w-8 h-8 bg-success-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4 text-success-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+                </svg>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs text-ink-700"><span class="font-semibold">John Mitchell</span> sentiment increased</p>
+                <p class="text-2xs text-ink-500 mt-0.5">+12 points • 15 min ago</p>
+              </div>
+              <span class="text-xs font-semibold text-success-600">+68</span>
+            </div>
+            
+            <div class="flex items-center gap-3 p-3 bg-surface-50 border border-surface-100 rounded-xl">
+              <div class="w-8 h-8 bg-brand-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs text-ink-700">New poll: <span class="font-semibold">Economic Recovery</span></p>
+                <p class="text-2xs text-ink-500 mt-0.5">8.7K participants • 1 hour ago</p>
+              </div>
+              <span class="text-xs font-medium text-brand-600">Active</span>
+            </div>
+            
+            <div class="flex items-center gap-3 p-3 bg-surface-50 border border-surface-100 rounded-xl">
+              <div class="w-8 h-8 bg-danger-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4 text-danger-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
+                </svg>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs text-ink-700"><span class="font-semibold">Marcus Webb</span> sentiment dropped</p>
+                <p class="text-2xs text-ink-500 mt-0.5">-24 points • 2 hours ago</p>
+              </div>
+              <span class="text-xs font-semibold text-danger-600">-42</span>
+            </div>
+          </div>
+        </section>
+        
+        <div class="h-6"></div>
+        
+      </div>
+      
+      <!-- ═══════════════════════════════════════════════════ -->
+      <!-- BOTTOM NAVIGATION                                   -->
+      <!-- ═══════════════════════════════════════════════════ -->
+      <nav class="absolute bottom-0 left-0 right-0 bg-white border-t border-surface-200 z-50">
+        <div class="h-16 flex items-center justify-around px-2">
+          
+          <button class="flex flex-col items-center justify-center w-14 h-full tap-feedback group" onclick="setActiveNav(this)">
+            <div class="w-9 h-7 flex items-center justify-center rounded-md bg-ink-900">
+              <svg class="w-[18px] h-[18px] text-white" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+              </svg>
+            </div>
+            <span class="text-2xs font-medium text-ink-900 mt-1">Home</span>
+          </button>
+          
+          <button class="flex flex-col items-center justify-center w-14 h-full tap-feedback group" onclick="setActiveNav(this)">
+            <div class="w-9 h-7 flex items-center justify-center rounded-md">
+              <svg class="w-[18px] h-[18px] text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+            </div>
+            <span class="text-2xs font-medium text-ink-400 mt-1">Explore</span>
+          </button>
+          
+          <button class="relative -mt-4 tap-feedback" onclick="openCreateModal()">
+            <div class="w-11 h-11 bg-ink-900 rounded-xl shadow-lg flex items-center justify-center hover:bg-ink-800 transition-colors">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+              </svg>
+            </div>
+          </button>
+          
+          <button class="flex flex-col items-center justify-center w-14 h-full tap-feedback group" onclick="setActiveNav(this)">
+            <div class="w-9 h-7 flex items-center justify-center rounded-md">
+              <svg class="w-[18px] h-[18px] text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+              </svg>
+            </div>
+            <span class="text-2xs font-medium text-ink-400 mt-1">Polls</span>
+          </button>
+          
+          <button class="flex flex-col items-center justify-center w-14 h-full tap-feedback group" onclick="setActiveNav(this)">
+            <div class="w-9 h-7 flex items-center justify-center rounded-md">
+              <svg class="w-[18px] h-[18px] text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+              </svg>
+            </div>
+            <span class="text-2xs font-medium text-ink-400 mt-1">Profile</span>
+          </button>
+          
+        </div>
+      </nav>
+      
+    </div>
+  </div>
+  
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- VOTE MODAL                                                  -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="voteModal" class="fixed inset-0 z-[100] hidden">
+    <div class="absolute inset-0 bg-ink-900/50 backdrop-blur-sm" onclick="closeVoteModal()"></div>
+    
+    <div class="absolute bottom-0 left-0 right-0 flex justify-center">
+      <div class="w-full max-w-app bg-white rounded-t-2xl transform transition-transform duration-300 translate-y-full" id="voteModalContent">
+        
+        <div class="flex justify-center pt-3 pb-2">
+          <div class="w-8 h-1 bg-surface-300 rounded-full"></div>
+        </div>
+        
+        <div class="px-5 pb-8">
+          <div class="flex items-center gap-3 mb-6">
+            <img src="" alt="Profile" class="w-12 h-12 rounded-xl object-cover" id="voteModalAvatar">
+            <div>
+              <h3 class="text-base font-semibold text-ink-900" id="voteModalName">Name</h3>
+              <p class="text-sm text-ink-500" id="voteModalCategory">Category</p>
+            </div>
+          </div>
+          
+          <div class="mb-6">
+            <label class="text-2xs font-medium text-ink-500 uppercase tracking-wide block mb-4">Cast Your Sentiment Vote</label>
+            
+            <div class="text-center mb-4">
+              <span class="text-4xl font-bold text-ink-900 tabular-nums" id="voteValueDisplay">0</span>
+              <p class="text-xs text-ink-500 mt-1" id="voteValueLabel">Neutral</p>
+            </div>
+            
+            <div class="relative mb-3">
+              <input type="range" min="-100" max="100" value="0" class="w-full h-2 rounded-full cursor-pointer sentiment-track" id="voteSlider" oninput="updateVoteValue(this.value)">
+            </div>
+            
+            <div class="flex justify-between text-2xs text-ink-400">
+              <span>-100</span>
+              <span>0</span>
+              <span>+100</span>
+            </div>
+          </div>
+          
+          <div class="flex gap-2 mb-6">
+            <button class="flex-1 py-2 bg-danger-50 border border-danger-200 text-danger-600 text-xs font-medium rounded-lg tap-feedback" onclick="setVoteValue(-50)">
+              Negative
+            </button>
+            <button class="flex-1 py-2 bg-surface-100 border border-surface-200 text-ink-600 text-xs font-medium rounded-lg tap-feedback" onclick="setVoteValue(0)">
+              Neutral
+            </button>
+            <button class="flex-1 py-2 bg-success-50 border border-success-200 text-success-600 text-xs font-medium rounded-lg tap-feedback" onclick="setVoteValue(50)">
+              Positive
+            </button>
+          </div>
+          
+          <button class="w-full h-11 bg-ink-900 text-white text-sm font-semibold rounded-xl hover:bg-ink-800 transition-colors tap-feedback" onclick="submitVote()">
+            Submit Vote
+          </button>
+          
+          <button class="w-full h-10 mt-2 text-ink-500 text-sm font-medium tap-feedback" onclick="closeVoteModal()">
+            Cancel
+          </button>
+        </div>
+        
+      </div>
+    </div>
+  </div>
+  
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- CREATE MODAL                                                -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="createModal" class="fixed inset-0 z-[100] hidden">
+    <div class="absolute inset-0 bg-ink-900/50 backdrop-blur-sm" onclick="closeCreateModal()"></div>
+    
+    <div class="absolute bottom-0 left-0 right-0 flex justify-center">
+      <div class="w-full max-w-app bg-white rounded-t-2xl transform transition-transform duration-300 translate-y-full" id="createModalContent">
+        
+        <div class="flex justify-center pt-3 pb-2">
+          <div class="w-8 h-1 bg-surface-300 rounded-full"></div>
+        </div>
+        
+        <div class="px-5 pb-8">
+          <h2 class="text-base font-semibold text-ink-900 mb-4">Create New</h2>
+          
+          <div class="space-y-2">
+            <button class="w-full flex items-center gap-3 p-3.5 bg-surface-50 border border-surface-200 rounded-xl hover:bg-surface-100 transition-colors tap-feedback">
+              <div class="w-9 h-9 bg-brand-100 rounded-lg flex items-center justify-center">
+                <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+              </div>
+              <div class="flex-1 text-left">
+                <h3 class="text-sm font-medium text-ink-900">Create Poll</h3>
+                <p class="text-2xs text-ink-500">Ask the community</p>
+              </div>
+              <svg class="w-4 h-4 text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5l7 7-7 7"/>
+              </svg>
+            </button>
+            
+            <button class="w-full flex items-center gap-3 p-3.5 bg-surface-50 border border-surface-200 rounded-xl hover:bg-surface-100 transition-colors tap-feedback">
+              <div class="w-9 h-9 bg-success-100 rounded-lg flex items-center justify-center">
+                <svg class="w-4 h-4 text-success-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+                </svg>
+              </div>
+              <div class="flex-1 text-left">
+                <h3 class="text-sm font-medium text-ink-900">Request Profile</h3>
+                <p class="text-2xs text-ink-500">Suggest a public figure</p>
+              </div>
+              <svg class="w-4 h-4 text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5l7 7-7 7"/>
+              </svg>
+            </button>
+            
+            <button class="w-full flex items-center gap-3 p-3.5 bg-surface-50 border border-surface-200 rounded-xl hover:bg-surface-100 transition-colors tap-feedback">
+              <div class="w-9 h-9 bg-warning-100 rounded-lg flex items-center justify-center">
+                <svg class="w-4 h-4 text-warning-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+              </div>
+              <div class="flex-1 text-left">
+                <h3 class="text-sm font-medium text-ink-900">Report Issue</h3>
+                <p class="text-2xs text-ink-500">Flag inaccurate info</p>
+              </div>
+              <svg class="w-4 h-4 text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5l7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+          
+          <button class="w-full h-10 mt-4 text-ink-500 text-sm font-medium tap-feedback" onclick="closeCreateModal()">
+            Cancel
+          </button>
+        </div>
+        
+      </div>
+    </div>
+  </div>
+  
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- PROFILE MENU                                                -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="profileMenu" class="fixed inset-0 z-[90] hidden">
+    <div class="absolute inset-0" onclick="closeProfileMenu()"></div>
+    
+    <div class="absolute top-0 right-0 left-0 flex justify-center">
+      <div class="w-full max-w-app relative">
+        <div class="absolute top-14 right-3 w-48 bg-white rounded-xl shadow-lg border border-surface-200 py-1 transform transition-all duration-200 opacity-0 scale-95 origin-top-right" id="profileMenuContent">
+          
+          <div class="px-3 py-2 border-b border-surface-100">
+            <p class="text-sm font-semibold text-ink-900">James Doe</p>
+            <p class="text-2xs text-ink-500">james@example.com</p>
+          </div>
+          
+          <div class="py-1">
+            <button class="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-50 transition-colors text-left tap-feedback">
+              <svg class="w-4 h-4 text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+              </svg>
+              <span class="text-xs text-ink-700">My Profile</span>
+            </button>
+            <button class="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-50 transition-colors text-left tap-feedback">
+              <svg class="w-4 h-4 text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+              </svg>
+              <span class="text-xs text-ink-700">Saved</span>
+            </button>
+            <button class="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-50 transition-colors text-left tap-feedback">
+              <svg class="w-4 h-4 text-ink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+              <span class="text-xs text-ink-700">Settings</span>
+            </button>
+          </div>
+          
+          <div class="pt-1 border-t border-surface-100">
+            <button class="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-danger-50 transition-colors text-left tap-feedback">
+              <svg class="w-4 h-4 text-danger-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+              </svg>
+              <span class="text-xs text-danger-600 font-medium">Log Out</span>
+            </button>
+          </div>
+          
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- TOAST                                                       -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="toast" class="fixed bottom-20 left-0 right-0 flex justify-center z-[80] pointer-events-none">
+    <div class="max-w-app w-full px-4">
+      <div class="bg-ink-900 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 transform transition-all duration-300 translate-y-20 opacity-0" id="toastContent">
+        <svg class="w-4 h-4 text-success-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" id="toastIcon">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+        </svg>
+        <span class="text-xs font-medium" id="toastMessage">Action completed</span>
+      </div>
+    </div>
+  </div>
+  
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- JAVASCRIPT                                                  -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <script>
+    // ═══════════════════════════════════════════════════════════
+    // INTERSECTION OBSERVER FOR ANIMATIONS
+    // ═══════════════════════════════════════════════════════════
+    const observerOptions = {
+      root: document.getElementById('mainScroll'),
+      threshold: 0.2,
+      rootMargin: '0px 0px -50px 0px'
+    };
+    
+    const cardObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          
+          const thumb = entry.target.querySelector('.sentiment-thumb');
+          const valueDisplay = entry.target.querySelector('.sentiment-value');
+          
+          if (thumb && valueDisplay) {
+            const targetPercent = parseFloat(thumb.dataset.target);
+            const targetValue = parseInt(valueDisplay.dataset.target);
+            
+            setTimeout(() => {
+              thumb.classList.remove('animated');
+              thumb.style.left = `${targetPercent}%`;
+              animateValue(valueDisplay, 0, targetValue, 1200);
+            }, 150);
+          }
+          
+          cardObserver.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+    
+    document.querySelectorAll('.profile-card').forEach(card => {
+      cardObserver.observe(card);
+    });
+    
+    // ═══════════════════════════════════════════════════════════
+    // ANIMATE VALUE COUNTER
+    // ═══════════════════════════════════════════════════════════
+    function animateValue(element, start, end, duration) {
+      const startTime = performance.now();
+      
+      function update(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easeOutExpo = 1 - Math.pow(2, -10 * progress);
+        const currentValue = Math.round(start + (end - start) * easeOutExpo);
+        
+        const displayValue = currentValue > 0 ? `+${currentValue}` : currentValue.toString();
+        element.textContent = displayValue;
+        
+        if (progress < 1) {
+          requestAnimationFrame(update);
+        }
+      }
+      
+      requestAnimationFrame(update);
+    }
+    
+    // ═══════════════════════════════════════════════════════════
+    // CATEGORY CHIPS
+    // ═══════════════════════════════════════════════════════════
+    function setActiveChip(element) {
+      document.querySelectorAll('[onclick="setActiveChip(this)"]').forEach(chip => {
+        chip.classList.remove('bg-ink-900', 'text-white');
+        chip.classList.add('bg-surface-100', 'text-ink-600');
+      });
+      element.classList.remove('bg-surface-100', 'text-ink-600');
+      element.classList.add('bg-ink-900', 'text-white');
+    }
+    
+    // ═══════════════════════════════════════════════════════════
+    // NAVIGATION
+    // ═══════════════════════════════════════════════════════════
+    function setActiveNav(element) {
+      const navButtons = document.querySelectorAll('nav button:not(.relative)');
+      
+      navButtons.forEach(btn => {
+        const iconDiv = btn.querySelector('div');
+        const svg = btn.querySelector('svg');
+        const label = btn.querySelector('span');
+        
+        if (iconDiv) iconDiv.classList.remove('bg-ink-900');
+        if (svg) {
+          svg.classList.remove('text-white');
+          svg.classList.add('text-ink-400');
+          svg.setAttribute('fill', 'none');
+        }
+        if (label) {
+          label.classList.remove('text-ink-900');
+          label.classList.add('text-ink-400');
+        }
+      });
+      
+      const activeIcon = element.querySelector('div');
+      const activeSvg = element.querySelector('svg');
+      const activeLabel = element.querySelector('span');
+      
+      if (activeIcon) activeIcon.classList.add('bg-ink-900');
+      if (activeSvg) {
+        activeSvg.classList.remove('text-ink-400');
+        activeSvg.classList.add('text-white');
+        activeSvg.setAttribute('fill', 'currentColor');
+      }
+      if (activeLabel) {
+        activeLabel.classList.remove('text-ink-400');
+        activeLabel.classList.add('text-ink-900');
+      }
+    }
+    
+    // ═══════════════════════════════════════════════════════════
+    // BOOKMARK
+    // ═══════════════════════════════════════════════════════════
+    function toggleBookmark(element) {
+      const svg = element.querySelector('svg');
+      const isBookmarked = element.classList.contains('bookmarked');
+      
+      if (isBookmarked) {
+        element.classList.remove('bookmarked', 'bg-brand-50');
+        svg.setAttribute('fill', 'none');
+        svg.classList.remove('text-brand-500');
+        svg.classList.add('text-ink-400');
+        showToast('Removed from saved', 'info');
+      } else {
+        element.classList.add('bookmarked', 'bg-brand-50');
+        svg.setAttribute('fill', 'currentColor');
+        svg.classList.remove('text-ink-400');
+        svg.classList.add('text-brand-500');
+        showToast('Saved to collection', 'success');
+      }
+    }
+    
+    // ═══════════════════════════════════════════════════════════
+    // VOTE MODAL
+    // ═══════════════════════════════════════════════════════════
+    function openVoteModal(name, category, avatar) {
+      const modal = document.getElementById('voteModal');
+      const content = document.getElementById('voteModalContent');
+      
+      document.getElementById('voteModalName').textContent = name;
+      document.getElementById('voteModalCategory').textContent = category;
+      document.getElementById('voteModalAvatar').src = avatar;
+      
+      document.getElementById('voteSlider').value = 0;
+      updateVoteValue(0);
+      
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      
+      setTimeout(() => {
+        content.classList.remove('translate-y-full');
+      }, 10);
+    }
+    
+    function closeVoteModal() {
+      const modal = document.getElementById('voteModal');
+      const content = document.getElementById('voteModalContent');
+      
+      content.classList.add('translate-y-full');
+      
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }, 300);
+    }
+    
+    function updateVoteValue(value) {
+      const display = document.getElementById('voteValueDisplay');
+      const label = document.getElementById('voteValueLabel');
+      
+      value = parseInt(value);
+      const displayValue = value > 0 ? `+${value}` : value.toString();
+      display.textContent = displayValue;
+      
+      if (value > 20) {
+        display.className = 'text-4xl font-bold text-success-600 tabular-nums';
+        label.textContent = 'Positive';
+        label.className = 'text-xs text-success-600 mt-1';
+      } else if (value < -20) {
+        display.className = 'text-4xl font-bold text-danger-600 tabular-nums';
+        label.textContent = 'Negative';
+        label.className = 'text-xs text-danger-600 mt-1';
+      } else {
+        display.className = 'text-4xl font-bold text-ink-700 tabular-nums';
+        label.textContent = 'Neutral';
+        label.className = 'text-xs text-ink-500 mt-1';
+      }
+    }
+    
+    function setVoteValue(value) {
+      document.getElementById('voteSlider').value = value;
+      updateVoteValue(value);
+    }
+    
+    function submitVote() {
+      const value = document.getElementById('voteSlider').value;
+      closeVoteModal();
+      const displayValue = value > 0 ? `+${value}` : value;
+      showToast(`Vote of ${displayValue} submitted`, 'success');
+    }
+    
+    // ═══════════════════════════════════════════════════════════
+    // CREATE MODAL
+    // ═══════════════════════════════════════════════════════════
+    function openCreateModal() {
+      const modal = document.getElementById('createModal');
+      const content = document.getElementById('createModalContent');
+      
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      
+      setTimeout(() => {
+        content.classList.remove('translate-y-full');
+      }, 10);
+    }
+    
+    function closeCreateModal() {
+      const modal = document.getElementById('createModal');
+      const content = document.getElementById('createModalContent');
+      
+      content.classList.add('translate-y-full');
+      
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }, 300);
+    }
+    
+    // ═══════════════════════════════════════════════════════════
+    // PROFILE MENU
+    // ═══════════════════════════════════════════════════════════
+    function toggleProfileMenu() {
+      const menu = document.getElementById('profileMenu');
+      const content = document.getElementById('profileMenuContent');
+      
+      if (menu.classList.contains('hidden')) {
+        menu.classList.remove('hidden');
+        setTimeout(() => {
+          content.classList.remove('opacity-0', 'scale-95');
+          content.classList.add('opacity-100', 'scale-100');
+        }, 10);
+      } else {
+        closeProfileMenu();
+      }
+    }
+    
+    function closeProfileMenu() {
+      const menu = document.getElementById('profileMenu');
+      const content = document.getElementById('profileMenuContent');
+      
+      content.classList.remove('opacity-100', 'scale-100');
+      content.classList.add('opacity-0', 'scale-95');
+      
+      setTimeout(() => {
+        menu.classList.add('hidden');
+      }, 200);
+    }
+    
+    // ═══════════════════════════════════════════════════════════
+    // TOAST
+    // ═══════════════════════════════════════════════════════════
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toastContent');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastMessage');
+      
+      text.textContent = message;
+      
+      if (type === 'success') {
+        icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>';
+        icon.className = 'w-4 h-4 text-success-400 flex-shrink-0';
+      } else if (type === 'info') {
+        icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>';
+        icon.className = 'w-4 h-4 text-brand-400 flex-shrink-0';
+      } else if (type === 'error') {
+        icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>';
+        icon.className = 'w-4 h-4 text-danger-400 flex-shrink-0';
+      }
+      
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
+    
+    // ═══════════════════════════════════════════════════════════
+    // POLL VOTING
+    // ═══════════════════════════════════════════════════════════
+    function votePoll(element, option) {
+      const pollCard = element.closest('article');
+      const optionsContainer = element.parentElement;
+      const options = optionsContainer.querySelectorAll('button');
+      
+      const results = {
+        'Very confident': 28,
+        'Somewhat confident': 42,
+        'Not confident': 18,
+        'Uncertain': 12
+      };
+      
+      options.forEach(btn => {
+        const optionText = btn.textContent.trim();
+        const percentage = results[optionText] || Math.floor(Math.random() * 30) + 10;
+        const isSelected = optionText === option;
+        
+        const resultDiv = document.createElement('div');
+        resultDiv.className = 'relative';
+        resultDiv.innerHTML = `
+          <div class="h-9 ${isSelected ? 'bg-brand-50' : 'bg-surface-100'} rounded-lg overflow-hidden">
+            <div class="poll-bar h-full ${isSelected ? 'bg-brand-100' : 'bg-surface-200'} rounded-lg" style="width: 0%;"></div>
+          </div>
+          <div class="absolute inset-0 flex items-center justify-between px-3">
+            <span class="text-xs font-medium text-ink-700 flex items-center gap-1.5">
+              ${optionText}
+              ${isSelected ? '<svg class="w-3.5 h-3.5 text-brand-500" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>' : ''}
+            </span>
+            <span class="text-xs font-semibold ${isSelected ? 'text-brand-600' : 'text-ink-500'}">${percentage}%</span>
+          </div>
+        `;
+        
+        btn.replaceWith(resultDiv);
+        
+        setTimeout(() => {
+          resultDiv.querySelector('.poll-bar').style.width = `${percentage}%`;
+        }, 50);
+      });
+      
+      showToast('Vote recorded', 'success');
+    }
+    
+    // ═══════════════════════════════════════════════════════════
+    // KEYBOARD SHORTCUTS
+    // ═══════════════════════════════════════════════════════════
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeVoteModal();
+        closeCreateModal();
+        closeProfileMenu();
+      }
+    });
+    
+    // ═══════════════════════════════════════════════════════════
+    // INITIALIZE
+    // ═══════════════════════════════════════════════════════════
+    document.addEventListener('DOMContentLoaded', function() {
+      setTimeout(() => {
+        document.querySelectorAll('.card-reveal').forEach((card, index) => {
+          setTimeout(() => {
+            card.classList.add('visible');
+          }, index * 80);
+        });
+      }, 200);
+      
+      setTimeout(() => {
+        document.querySelectorAll('.poll-bar').forEach(bar => {
+          const targetWidth = bar.style.width;
+          bar.style.width = '0%';
+          setTimeout(() => {
+            bar.style.width = targetWidth;
+          }, 100);
+        });
+      }, 400);
+    });
+  </script>
+
+</body>
+</html>

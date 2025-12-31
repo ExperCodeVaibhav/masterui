@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poll Detail | CivicPulse Research Platform</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'inter': ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        neutral: {
+                            50: '#fafafa',
+                            100: '#f5f5f5',
+                            150: '#ededed',
+                            200: '#e5e5e5',
+                            300: '#d4d4d4',
+                            400: '#a3a3a3',
+                            500: '#737373',
+                            600: '#525252',
+                            700: '#404040',
+                            800: '#262626',
+                            900: '#171717',
+                        }
+                    },
+                    maxWidth: {
+                        'mobile': '430px',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        * {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f5f5f5;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d4d4d4;
+            border-radius: 2px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a3a3a3;
+        }
+        
+        /* Mobile Wrapper - Centers content on desktop */
+        .mobile-wrapper {
+            max-width: 430px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: #ffffff;
+            position: relative;
+        }
+        
+        /* Desktop Background */
+        @media (min-width: 768px) {
+            body {
+                background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+                padding: 20px 0;
+            }
+            .mobile-wrapper {
+                border-radius: 20px;
+                overflow: hidden;
+                max-height: calc(100vh - 40px);
+                overflow-y: auto;
+                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+            }
+        }
+        
+        /* Smooth Scroll */
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        /* Progress Bar Animation */
+        .progress-bar {
+            transition: width 0.8s ease-out;
+        }
+        
+        /* Tab Transitions */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.2s ease;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Accordion */
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+        .accordion-content.open {
+            max-height: 1000px;
+        }
+        
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 200px;
+        }
+        
+        /* Leading Option Indicator */
+        .leading-indicator {
+            position: relative;
+        }
+        .leading-indicator::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: #0ea5e9;
+            border-radius: 0 2px 2px 0;
+        }
+        
+        /* Stat Block */
+        .stat-block {
+            border-left: 2px solid #e5e5e5;
+            padding-left: 12px;
+        }
+        
+        /* Trust Badge */
+        .trust-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: #f5f5f5;
+            color: #525252;
+        }
+        
+        /* Sticky Elements */
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        
+        .sticky-cta {
+            position: sticky;
+            bottom: 0;
+            z-index: 40;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+    </style>
+</head>
+<body class="bg-slate-900 font-inter antialiased">
+
+    <!-- ========================================= -->
+    <!-- MOBILE WRAPPER - Contains Entire Page -->
+    <!-- ========================================= -->
+    <div class="mobile-wrapper">
+        
+        <!-- ========================================= -->
+        <!-- SECTION 1: STICKY MOBILE HEADER -->
+        <!-- ========================================= -->
+        <header class="sticky-header border-b border-neutral-100">
+            <div class="flex items-center justify-between px-4 py-3">
+                <!-- Left: Back & Category -->
+                <div class="flex items-center gap-3">
+                    <button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-neutral-100 transition" aria-label="Go back">
+                        <i class="fas fa-arrow-left text-neutral-600 text-sm"></i>
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-medium text-neutral-500 uppercase tracking-wide">Policy & Governance</span>
+                        <span class="w-1 h-1 bg-neutral-300 rounded-full"></span>
+                        <span class="text-xs text-neutral-400">Poll #2847</span>
+                    </div>
+                </div>
+                
+                <!-- Right: Actions -->
+                <div class="flex items-center gap-1">
+                    <button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-neutral-100 transition" aria-label="Bookmark">
+                        <i class="far fa-bookmark text-neutral-500 text-sm"></i>
+                    </button>
+                    <button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-neutral-100 transition" aria-label="Share">
+                        <i class="fas fa-share-alt text-neutral-500 text-sm"></i>
+                    </button>
+                    <button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-neutral-100 transition" aria-label="More options">
+                        <i class="fas fa-ellipsis-v text-neutral-500 text-sm"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+        
+        <!-- ========================================= -->
+        <!-- MAIN CONTENT AREA -->
+        <!-- ========================================= -->
+        <main class="pb-20">
+            
+            <!-- ========================================= -->
+            <!-- SECTION 2: POLL QUESTION (HERO) -->
+            <!-- ========================================= -->
+            <section class="px-4 pt-5 pb-4 border-b border-neutral-100">
+                
+                <!-- Status Badges -->
+                <div class="flex items-center gap-2 mb-3 flex-wrap">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-1 bg-green-50 text-green-700 text-xs font-medium rounded">
+                        <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
+                        Live
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2 py-1 bg-neutral-100 text-neutral-600 text-xs font-medium rounded">
+                        <i class="fas fa-globe text-xs"></i>
+                        Global Scope
+                    </span>
+                    <span class="inline-flex items-center gap-1 px-2 py-1 bg-primary-50 text-primary-700 text-xs font-medium rounded">
+                        <i class="fas fa-clock text-xs"></i>
+                        Ends in 12 days
+                    </span>
+                </div>
+                
+                <!-- Poll Question -->
+                <h1 class="text-xl font-semibold text-neutral-900 leading-snug mb-3">
+                    Should governments implement universal basic income (UBI) as a permanent policy measure?
+                </h1>
+                
+                <!-- Poll Meta Info -->
+                <div class="flex items-center gap-4 text-xs text-neutral-500">
+                    <span class="flex items-center gap-1">
+                        <i class="far fa-calendar text-xs"></i>
+                        Started Jan 8, 2025
+                    </span>
+                    <span class="flex items-center gap-1">
+                        <i class="far fa-user text-xs"></i>
+                        CivicPulse Research
+                    </span>
+                </div>
+                
+                <!-- Trust Indicators -->
+                <div class="flex items-center gap-2 mt-3 flex-wrap">
+                    <span class="trust-badge">
+                        <i class="fas fa-shield-alt text-green-600"></i>
+                        Verified Poll
+                    </span>
+                    <span class="trust-badge">
+                        <i class="fas fa-user-secret text-neutral-500"></i>
+                        Anonymous Voting
+                    </span>
+                    <span class="trust-badge">
+                        <i class="fas fa-fingerprint text-neutral-500"></i>
+                        One Vote Per User
+                    </span>
+                </div>
+            </section>
+            
+            <!-- ========================================= -->
+            <!-- SECTION 3: VOTING OPTIONS (CORE) -->
+            <!-- ========================================= -->
+            <section class="px-4 py-4 border-b border-neutral-100">
+                
+                <!-- Section Header -->
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-sm font-semibold text-neutral-800">Cast Your Vote</h2>
+                    <span class="text-xs text-neutral-400">Select one option</span>
+                </div>
+                
+                <!-- Voting Options -->
+                <div class="space-y-3">
+                    
+                    <!-- Option 1 - Leading -->
+                    <div class="leading-indicator bg-white border border-neutral-200 rounded-lg p-4 cursor-pointer hover:border-primary-300 hover:bg-primary-50/30 transition relative overflow-hidden">
+                        <div class="relative z-10">
+                            <div class="flex items-start justify-between mb-2">
+                                <div class="flex-1">
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <span class="text-sm font-medium text-neutral-800">Yes, implement permanently</span>
+                                        <span class="px-1.5 py-0.5 bg-primary-100 text-primary-700 text-xs font-medium rounded">Leading</span>
+                                    </div>
+                                    <p class="text-xs text-neutral-500">Full implementation with regular payments to all citizens</p>
+                                </div>
+                                <div class="text-right ml-3">
+                                    <span class="text-lg font-semibold text-primary-600">42.3%</span>
+                                    <p class="text-xs text-neutral-400">18,924 votes</p>
+                                </div>
+                            </div>
+                            <!-- Progress Bar -->
+                            <div class="h-1.5 bg-neutral-100 rounded-full overflow-hidden mt-3">
+                                <div class="progress-bar h-full bg-primary-500 rounded-full" style="width: 42.3%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Option 2 -->
+                    <div class="bg-white border border-neutral-200 rounded-lg p-4 cursor-pointer hover:border-neutral-300 hover:bg-neutral-50/50 transition">
+                        <div class="flex items-start justify-between mb-2">
+                            <div class="flex-1">
+                                <span class="text-sm font-medium text-neutral-800">Yes, but as a pilot program first</span>
+                                <p class="text-xs text-neutral-500 mt-1">Limited trial in select regions before full rollout</p>
+                            </div>
+                            <div class="text-right ml-3">
+                                <span class="text-lg font-semibold text-neutral-700">28.7%</span>
+                                <p class="text-xs text-neutral-400">12,841 votes</p>
+                            </div>
+                        </div>
+                        <div class="h-1.5 bg-neutral-100 rounded-full overflow-hidden mt-3">
+                            <div class="progress-bar h-full bg-neutral-400 rounded-full" style="width: 28.7%"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Option 3 -->
+                    <div class="bg-white border border-neutral-200 rounded-lg p-4 cursor-pointer hover:border-neutral-300 hover:bg-neutral-50/50 transition">
+                        <div class="flex items-start justify-between mb-2">
+                            <div class="flex-1">
+                                <span class="text-sm font-medium text-neutral-800">No, focus on targeted welfare instead</span>
+                                <p class="text-xs text-neutral-500 mt-1">Prefer means-tested programs over universal payments</p>
+                            </div>
+                            <div class="text-right ml-3">
+                                <span class="text-lg font-semibold text-neutral-700">18.2%</span>
+                                <p class="text-xs text-neutral-400">8,142 votes</p>
+                            </div>
+                        </div>
+                        <div class="h-1.5 bg-neutral-100 rounded-full overflow-hidden mt-3">
+                            <div class="progress-bar h-full bg-neutral-400 rounded-full" style="width: 18.2%"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Option 4 -->
+                    <div class="bg-white border border-neutral-200 rounded-lg p-4 cursor-pointer hover:border-neutral-300 hover:bg-neutral-50/50 transition">
+                        <div class="flex items-start justify-between mb-2">
+                            <div class="flex-1">
+                                <span class="text-sm font-medium text-neutral-800">No, it's economically unsustainable</span>
+                                <p class="text-xs text-neutral-500 mt-1">Concerns about fiscal impact and inflation</p>
+                            </div>
+                            <div class="text-right ml-3">
+                                <span class="text-lg font-semibold text-neutral-700">8.4%</span>
+                                <p class="text-xs text-neutral-400">3,758 votes</p>
+                            </div>
+                        </div>
+                        <div class="h-1.5 bg-neutral-100 rounded-full overflow-hidden mt-3">
+                            <div class="progress-bar h-full bg-neutral-400 rounded-full" style="width: 8.4%"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Option 5 -->
+                    <div class="bg-white border border-neutral-200 rounded-lg p-4 cursor-pointer hover:border-neutral-300 hover:bg-neutral-50/50 transition">
+                        <div class="flex items-start justify-between mb-2">
+                            <div class="flex-1">
+                                <span class="text-sm font-medium text-neutral-800">Undecided / Need more information</span>
+                                <p class="text-xs text-neutral-500 mt-1">Require further research and data before deciding</p>
+                            </div>
+                            <div class="text-right ml-3">
+                                <span class="text-lg font-semibold text-neutral-700">2.4%</span>
+                                <p class="text-xs text-neutral-400">1,073 votes</p>
+                            </div>
+                        </div>
+                        <div class="h-1.5 bg-neutral-100 rounded-full overflow-hidden mt-3">
+                            <div class="progress-bar h-full bg-neutral-400 rounded-full" style="width: 2.4%"></div>
+                        </div>
+                    </div>
+                    
+                </div>
+                
+                <!-- Login Prompt (Locked State) -->
+                <div class="mt-4 p-4 bg-neutral-50 border border-neutral-200 rounded-lg">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 bg-neutral-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-lock text-neutral-400"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-neutral-700">Sign in to cast your vote</p>
+                            <p class="text-xs text-neutral-500 mt-0.5">Your vote is anonymous and helps shape public discourse</p>
+                        </div>
+                    </div>
+                </div>
+                
+            </section>
+            
+            <!-- ========================================= -->
+            <!-- SECTION 4: KEY STATISTICS -->
+            <!-- ========================================= -->
+            <section class="px-4 py-4 border-b border-neutral-100 bg-neutral-50">
+                
+                <h2 class="text-sm font-semibold text-neutral-800 mb-4">Poll Statistics</h2>
+                
+                <div class="grid grid-cols-3 gap-4">
+                    <!-- Total Votes -->
+                    <div class="stat-block">
+                        <p class="text-lg font-semibold text-neutral-800">44,738</p>
+                        <p class="text-xs text-neutral-500">Total Votes</p>
+                    </div>
+                    
+                    <!-- Total Views -->
+                    <div class="stat-block">
+                        <p class="text-lg font-semibold text-neutral-800">128.4K</p>
+                        <p class="text-xs text-neutral-500">Total Views</p>
+                    </div>
+                    
+                    <!-- Countries -->
+                    <div class="stat-block">
+                        <p class="text-lg font-semibold text-neutral-800">94</p>
+                        <p class="text-xs text-neutral-500">Countries</p>
+                    </div>
+                </div>
+                
+                <!-- Additional Stats Row -->
+                <div class="grid grid-cols-3 gap-4 mt-4 pt-4 border-t border-neutral-200">
+                    <!-- Participation Rate -->
+                    <div class="stat-block">
+                        <p class="text-lg font-semibold text-neutral-800">34.8%</p>
+                        <p class="text-xs text-neutral-500">Vote Rate</p>
+                    </div>
+                    
+                    <!-- Avg. Time -->
+                    <div class="stat-block">
+                        <p class="text-lg font-semibold text-neutral-800">2m 14s</p>
+                        <p class="text-xs text-neutral-500">Avg. Time</p>
+                    </div>
+                    
+                    <!-- Confidence -->
+                    <div class="stat-block">
+                        <p class="text-lg font-semibold text-neutral-800">±2.1%</p>
+                        <p class="text-xs text-neutral-500">Margin</p>
+                    </div>
+                </div>
+                
+            </section>
+            
+            <!-- ========================================= -->
+            <!-- SECTION 5: VOTING TRENDS & ANALYSIS -->
+            <!-- ========================================= -->
+            <section class="px-4 py-4 border-b border-neutral-100">
+                
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-sm font-semibold text-neutral-800">Voting Trends</h2>
+                    <select class="text-xs bg-neutral-100 border-0 rounded px-2 py-1 text-neutral-600 focus:ring-1 focus:ring-primary-500">
+                        <option>Last 7 days</option>
+                        <option>Last 30 days</option>
+                        <option>All time</option>
+                    </select>
+                </div>
+                
+                <!-- Trend Chart -->
+                <div class="chart-container bg-white border border-neutral-200 rounded-lg p-3 mb-4">
+                    <canvas id="trendChart"></canvas>
+                </div>
+                
+                <!-- Trend Insights -->
+                <div class="space-y-3">
+                    
+                    <!-- Insight 1 -->
+                    <div class="flex items-start gap-3 p-3 bg-white border border-neutral-200 rounded-lg">
+                        <div class="w-8 h-8 bg-green-50 rounded flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-arrow-trend-up text-green-600 text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-neutral-700">Leading option gaining momentum</p>
+                            <p class="text-xs text-neutral-500 mt-0.5">"Yes, implement permanently" increased by 4.2% over the past week</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Insight 2 -->
+                    <div class="flex items-start gap-3 p-3 bg-white border border-neutral-200 rounded-lg">
+                        <div class="w-8 h-8 bg-amber-50 rounded flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-chart-bar text-amber-600 text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-neutral-700">Peak voting activity</p>
+                            <p class="text-xs text-neutral-500 mt-0.5">Highest participation observed on weekdays between 9AM-11AM UTC</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Insight 3 -->
+                    <div class="flex items-start gap-3 p-3 bg-white border border-neutral-200 rounded-lg">
+                        <div class="w-8 h-8 bg-blue-50 rounded flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-globe text-blue-600 text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-neutral-700">Geographic expansion</p>
+                            <p class="text-xs text-neutral-500 mt-0.5">12 new countries represented in the last 48 hours</p>
+                        </div>
+                    </div>
+                    
+                </div>
+                
+                <!-- Velocity Metrics -->
+                <div class="mt-4 p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
+                    <p class="text-xs font-medium text-neutral-600 mb-2">CURRENT VELOCITY</p>
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-lg font-semibold text-neutral-800">847</span>
+                            <span class="text-xs text-neutral-500 ml-1">votes/hour</span>
+                        </div>
+                        <div class="flex items-center gap-1 text-green-600">
+                            <i class="fas fa-caret-up text-sm"></i>
+                            <span class="text-xs font-medium">+12% vs yesterday</span>
+                        </div>
+                    </div>
+                </div>
+                
+            </section>
+            
+            <!-- ========================================= -->
+            <!-- SECTION 6: AI INSIGHTS -->
+            <!-- ========================================= -->
+            <section class="px-4 py-4 border-b border-neutral-100">
+                
+                <div class="flex items-center gap-2 mb-4">
+                    <div class="w-6 h-6 bg-gradient-to-br from-violet-500 to-purple-600 rounded flex items-center justify-center">
+                        <i class="fas fa-brain text-white text-xs"></i>
+                    </div>
+                    <h2 class="text-sm font-semibold text-neutral-800">AI-Generated Insights</h2>
+                    <span class="px-1.5 py-0.5 bg-violet-100 text-violet-700 text-xs rounded">Beta</span>
+                </div>
+                
+                <!-- AI Summary Card -->
+                <div class="p-4 bg-gradient-to-br from-violet-50 to-purple-50 border border-violet-200 rounded-lg mb-4">
+                    <p class="text-xs font-medium text-violet-700 mb-2">EXECUTIVE SUMMARY</p>
+                    <p class="text-sm text-neutral-700 leading-relaxed">
+                        This poll reveals a significant public appetite for Universal Basic Income, with over 71% of respondents supporting some form of implementation. The data suggests a generational divide, with younger demographics showing stronger support. Regional analysis indicates higher enthusiasm in urban areas and economies with greater automation exposure.
+                    </p>
+                </div>
+                
+                <!-- Key Findings -->
+                <div class="space-y-3">
+                    <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide">Key Findings</p>
+                    
+                    <div class="p-3 bg-white border border-neutral-200 rounded-lg">
+                        <div class="flex items-start gap-3">
+                            <span class="w-5 h-5 bg-primary-100 text-primary-700 rounded flex items-center justify-center flex-shrink-0 text-xs font-semibold">1</span>
+                            <div>
+                                <p class="text-sm font-medium text-neutral-700">Strong bipartisan interest</p>
+                                <p class="text-xs text-neutral-500 mt-1">Support crosses traditional political lines, with 68% of conservative respondents favoring at least a pilot program.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-3 bg-white border border-neutral-200 rounded-lg">
+                        <div class="flex items-start gap-3">
+                            <span class="w-5 h-5 bg-primary-100 text-primary-700 rounded flex items-center justify-center flex-shrink-0 text-xs font-semibold">2</span>
+                            <div>
+                                <p class="text-sm font-medium text-neutral-700">Economic concerns are primary barrier</p>
+                                <p class="text-xs text-neutral-500 mt-1">Among those opposed, 73% cite fiscal sustainability as their main concern, suggesting targeted messaging opportunities.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-3 bg-white border border-neutral-200 rounded-lg">
+                        <div class="flex items-start gap-3">
+                            <span class="w-5 h-5 bg-primary-100 text-primary-700 rounded flex items-center justify-center flex-shrink-0 text-xs font-semibold">3</span>
+                            <div>
+                                <p class="text-sm font-medium text-neutral-700">Pilot program preference indicates pragmatism</p>
+                                <p class="text-xs text-neutral-500 mt-1">The strong showing for "pilot first" suggests voters value evidence-based policy over ideological positions.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+                
+                <!-- Sentiment Analysis -->
+                <div class="mt-4 p-3 bg-white border border-neutral-200 rounded-lg">
+                    <p class="text-xs font-medium text-neutral-600 mb-3">SENTIMENT ANALYSIS</p>
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-neutral-600">Positive</span>
+                            <div class="flex items-center gap-2">
+                                <div class="w-32 h-1.5 bg-neutral-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-green-500 rounded-full" style="width: 58%"></div>
+                                </div>
+                                <span class="text-xs font-medium text-neutral-700 w-8">58%</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-neutral-600">Neutral</span>
+                            <div class="flex items-center gap-2">
+                                <div class="w-32 h-1.5 bg-neutral-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-amber-500 rounded-full" style="width: 28%"></div>
+                                </div>
+                                <span class="text-xs font-medium text-neutral-700 w-8">28%</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-neutral-600">Negative</span>
+                            <div class="flex items-center gap-2">
+                                <div class="w-32 h-1.5 bg-neutral-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-red-500 rounded-full" style="width: 14%"></div>
+                                </div>
+                                <span class="text-xs font-medium text-neutral-700 w-8">14%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+            </section>
+            
+            <!-- ========================================= -->
+            <!-- SECTION 7: AI HIGHLIGHTS ON TOPIC -->
+            <!-- ========================================= -->
+            <section class="px-4 py-4 border-b border-neutral-100 bg-neutral-50">
+                
+                <div class="flex items-center gap-2 mb-4">
+                    <i class="fas fa-lightbulb text-amber-500"></i>
+                    <h2 class="text-sm font-semibold text-neutral-800">Topic Background</h2>
+                </div>
+                
+                <!-- Topic Overview -->
+                <div class="p-4 bg-white border border-neutral-200 rounded-lg mb-4">
+                    <p class="text-sm text-neutral-700 leading-relaxed mb-3">
+                        Universal Basic Income (UBI) is a government program where every adult citizen receives a set amount of money regularly, regardless of employment status or income level. The concept has gained renewed interest amid automation concerns and economic disruptions.
+                    </p>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-neutral-500">Source:</span>
+                        <span class="text-xs text-primary-600">Stanford Basic Income Lab</span>
+                    </div>
+                </div>
+                
+                <!-- Key Facts -->
+                <div class="space-y-2">
+                    <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-2">Key Facts</p>
+                    
+                    <div class="flex items-start gap-3 p-3 bg-white border border-neutral-200 rounded-lg">
+                        <i class="fas fa-check-circle text-green-500 text-sm mt-0.5"></i>
+                        <p class="text-xs text-neutral-600">Over 130 UBI pilot programs have been conducted globally since 2010</p>
+                    </div>
+                    
+                    <div class="flex items-start gap-3 p-3 bg-white border border-neutral-200 rounded-lg">
+                        <i class="fas fa-check-circle text-green-500 text-sm mt-0.5"></i>
+                        <p class="text-xs text-neutral-600">Finland's 2017-2018 trial showed improved well-being but modest employment effects</p>
+                    </div>
+                    
+                    <div class="flex items-start gap-3 p-3 bg-white border border-neutral-200 rounded-lg">
+                        <i class="fas fa-check-circle text-green-500 text-sm mt-0.5"></i>
+                        <p class="text-xs text-neutral-600">Estimated cost for US implementation: $2.8-3.6 trillion annually</p>
+                    </div>
+                    
+                    <div class="flex items-start gap-3 p-3 bg-white border border-neutral-200 rounded-lg">
+                        <i class="fas fa-check-circle text-green-500 text-sm mt-0.5"></i>
+                        <p class="text-xs text-neutral-600">Alaska's Permanent Fund has distributed dividends since 1982</p>
+                    </div>
+                </div>
+                
+                <!-- Expert Perspectives -->
+                <div class="mt-4">
+                    <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-2">Expert Perspectives</p>
+                    
+                    <div class="p-3 bg-white border border-neutral-200 rounded-lg">
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 bg-neutral-200 rounded-full flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-quote-left text-neutral-400 text-xs"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-neutral-600 italic">"UBI represents a fundamental rethinking of the social contract in an age of technological disruption."</p>
+                                <p class="text-xs text-neutral-500 mt-2">— Dr. Sarah Chen, MIT Economics</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+            </section>
+            
+            <!-- ========================================= -->
+            <!-- SECTION 8: DEMOGRAPHICS BREAKDOWN -->
+            <!-- ========================================= -->
+            <section class="px-4 py-4 border-b border-neutral-100">
+                
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-sm font-semibold text-neutral-800">Demographics</h2>
+                    <button class="text-xs text-primary-600 font-medium">View Full Report</button>
+                </div>
+                
+                <!-- Age Distribution -->
+                <div class="mb-6">
+                    <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-3">By Age Group</p>
+                    
+                    <div class="space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs text-neutral-600">18-24</span>
+                                <span class="text-xs font-medium text-neutral-700">78% support</span>
+                            </div>
+                            <div class="h-2 bg-neutral-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-primary-500 rounded-full" style="width: 78%"></div>
+                            </div>
+                            <p class="text-xs text-neutral-400 mt-1">4,821 respondents</p>
+                        </div>
+                        
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs text-neutral-600">25-34</span>
+                                <span class="text-xs font-medium text-neutral-700">74% support</span>
+                            </div>
+                            <div class="h-2 bg-neutral-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-primary-500 rounded-full" style="width: 74%"></div>
+                            </div>
+                            <p class="text-xs text-neutral-400 mt-1">8,234 respondents</p>
+                        </div>
+                        
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs text-neutral-600">35-44</span>
+                                <span class="text-xs font-medium text-neutral-700">69% support</span>
+                            </div>
+                            <div class="h-2 bg-neutral-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-primary-400 rounded-full" style="width: 69%"></div>
+                            </div>
+                            <p class="text-xs text-neutral-400 mt-1">9,127 respondents</p>
+                        </div>
+                        
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs text-neutral-600">45-54</span>
+                                <span class="text-xs font-medium text-neutral-700">62% support</span>
+                            </div>
+                            <div class="h-2 bg-neutral-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-primary-400 rounded-full" style="width: 62%"></div>
+                            </div>
+                            <p class="text-xs text-neutral-400 mt-1">7,892 respondents</p>
+                        </div>
+                        
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs text-neutral-600">55-64</span>
+                                <span class="text-xs font-medium text-neutral-700">54% support</span>
+                            </div>
+                            <div class="h-2 bg-neutral-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-primary-300 rounded-full" style="width: 54%"></div>
+                            </div>
+                            <p class="text-xs text-neutral-400 mt-1">8,456 respondents</p>
+                        </div>
+                        
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs text-neutral-600">65+</span>
+                                <span class="text-xs font-medium text-neutral-700">48% support</span>
+                            </div>
+                            <div class="h-2 bg-neutral-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-primary-300 rounded-full" style="width: 48%"></div>
+                            </div>
+                            <p class="text-xs text-neutral-400 mt-1">6,208 respondents</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Regional Distribution -->
+                <div>
+                    <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-3">By Region</p>
+                    
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="text-lg">🇪🇺</span>
+                                <span class="text-xs font-medium text-neutral-700">Europe</span>
+                            </div>
+                            <p class="text-lg font-semibold text-neutral-800">76%</p>
+                            <p class="text-xs text-neutral-500">14,892 votes</p>
+                        </div>
+                        
+                        <div class="p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="text-lg">🇺🇸</span>
+                                <span class="text-xs font-medium text-neutral-700">North America</span>
+                            </div>
+                            <p class="text-lg font-semibold text-neutral-800">68%</p>
+                            <p class="text-xs text-neutral-500">12,341 votes</p>
+                        </div>
+                        
+                        <div class="p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="text-lg">🌏</span>
+                                <span class="text-xs font-medium text-neutral-700">Asia Pacific</span>
+                            </div>
+                            <p class="text-lg font-semibold text-neutral-800">71%</p>
+                            <p class="text-xs text-neutral-500">9,847 votes</p>
+                        </div>
+                        
+                        <div class="p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="text-lg">🌍</span>
+                                <span class="text-xs font-medium text-neutral-700">Other Regions</span>
+                            </div>
+                            <p class="text-lg font-semibold text-neutral-800">73%</p>
+                            <p class="text-xs text-neutral-500">7,658 votes</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Income Distribution -->
+                <div class="mt-6">
+                    <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-3">By Income Level</p>
+                    
+                    <div class="p-3 bg-white border border-neutral-200 rounded-lg">
+                        <div class="chart-container" style="height: 160px;">
+                            <canvas id="incomeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+            </section>
+            
+            <!-- ========================================= -->
+            <!-- SECTION 9: ABOUT / METHODOLOGY / SOURCE (Tabs) -->
+            <!-- ========================================= -->
+            <section class="px-4 py-4 border-b border-neutral-100">
+                
+                <!-- Tab Navigation -->
+                <div class="flex border-b border-neutral-200 mb-4">
+                    <button class="tab-btn px-4 py-2 text-sm font-medium text-primary-600 border-b-2 border-primary-600" data-tab="about">About</button>
+                    <button class="tab-btn px-4 py-2 text-sm font-medium text-neutral-500 border-b-2 border-transparent hover:text-neutral-700" data-tab="methodology">Methodology</button>
+                    <button class="tab-btn px-4 py-2 text-sm font-medium text-neutral-500 border-b-2 border-transparent hover:text-neutral-700" data-tab="sources">Sources</button>
+                </div>
+                
+                <!-- About Tab -->
+                <div id="about-tab" class="tab-content active">
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-2">Poll Creator</p>
+                            <div class="flex items-center gap-3 p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
+                                <div class="w-10 h-10 bg-primary-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-building text-primary-600"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-neutral-800">CivicPulse Research Institute</p>
+                                    <p class="text-xs text-neutral-500">Verified Organization</p>
+                                </div>
+                                <i class="fas fa-check-circle text-green-500 ml-auto"></i>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-2">Purpose</p>
+                            <p class="text-sm text-neutral-700 leading-relaxed">
+                                This poll aims to gauge global public sentiment on Universal Basic Income as a policy measure. The results will contribute to ongoing research on economic policy preferences and inform public discourse on social safety net reforms.
+                            </p>
+                        </div>
+                        
+                        <div>
+                            <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-2">Target Audience</p>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="px-2 py-1 bg-neutral-100 text-neutral-600 text-xs rounded">General Public</span>
+                                <span class="px-2 py-1 bg-neutral-100 text-neutral-600 text-xs rounded">Policy Researchers</span>
+                                <span class="px-2 py-1 bg-neutral-100 text-neutral-600 text-xs rounded">Economists</span>
+                                <span class="px-2 py-1 bg-neutral-100 text-neutral-600 text-xs rounded">Government Officials</span>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-2">Data Usage</p>
+                            <p class="text-sm text-neutral-700 leading-relaxed">
+                                Aggregated, anonymized results may be published in research reports, academic papers, and public policy briefs. Individual responses are never shared or sold.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Methodology Tab -->
+                <div id="methodology-tab" class="tab-content">
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-2">Sampling Method</p>
+                            <p class="text-sm text-neutral-700 leading-relaxed">
+                                Open voluntary participation with geographic and demographic tracking. Respondents are verified through email authentication and IP-based deduplication to ensure one vote per person.
+                            </p>
+                        </div>
+                        
+                        <div>
+                            <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-2">Data Collection</p>
+                            <ul class="space-y-2">
+                                <li class="flex items-start gap-2">
+                                    <i class="fas fa-circle text-primary-500 text-xs mt-1.5"></i>
+                                    <span class="text-sm text-neutral-700">Real-time collection via secure web interface</span>
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <i class="fas fa-circle text-primary-500 text-xs mt-1.5"></i>
+                                    <span class="text-sm text-neutral-700">Optional demographic questions for segmentation</span>
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <i class="fas fa-circle text-primary-500 text-xs mt-1.5"></i>
+                                    <span class="text-sm text-neutral-700">Timestamp and session data for trend analysis</span>
+                                </li>
+                            </ul>
+                        </div>
+                        
+                        <div>
+                            <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-2">Statistical Notes</p>
+                            <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                                <div class="flex items-start gap-2">
+                                    <i class="fas fa-info-circle text-amber-600 mt-0.5"></i>
+                                    <p class="text-xs text-amber-800">
+                                        This is a non-probability sample. Results reflect the views of participants and may not be representative of the general population. Margin of error calculations assume random sampling and should be interpreted with caution.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-2">Quality Controls</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="p-2 bg-neutral-50 border border-neutral-200 rounded text-center">
+                                    <i class="fas fa-robot text-neutral-400 mb-1"></i>
+                                    <p class="text-xs text-neutral-600">Bot Detection</p>
+                                </div>
+                                <div class="p-2 bg-neutral-50 border border-neutral-200 rounded text-center">
+                                    <i class="fas fa-fingerprint text-neutral-400 mb-1"></i>
+                                    <p class="text-xs text-neutral-600">Duplicate Prevention</p>
+                                </div>
+                                <div class="p-2 bg-neutral-50 border border-neutral-200 rounded text-center">
+                                    <i class="fas fa-chart-line text-neutral-400 mb-1"></i>
+                                    <p class="text-xs text-neutral-600">Anomaly Detection</p>
+                                </div>
+                                <div class="p-2 bg-neutral-50 border border-neutral-200 rounded text-center">
+                                    <i class="fas fa-shield-alt text-neutral-400 mb-1"></i>
+                                    <p class="text-xs text-neutral-600">Data Validation</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Sources Tab -->
+                <div id="sources-tab" class="tab-content">
+                    <div class="space-y-4">
+                        <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide">Reference Materials</p>
+                        
+                        <div class="space-y-3">
+                            <a href="#" class="block p-3 bg-white border border-neutral-200 rounded-lg hover:border-primary-300 transition">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 bg-neutral-100 rounded flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-file-pdf text-red-500 text-sm"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium text-neutral-800 truncate">Stanford Basic Income Lab Annual Report 2024</p>
+                                        <p class="text-xs text-neutral-500 mt-0.5">Stanford University • PDF • 2.4 MB</p>
+                                    </div>
+                                    <i class="fas fa-external-link-alt text-neutral-400 text-xs"></i>
+                                </div>
+                            </a>
+                            
+                            <a href="#" class="block p-3 bg-white border border-neutral-200 rounded-lg hover:border-primary-300 transition">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 bg-neutral-100 rounded flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-globe text-blue-500 text-sm"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium text-neutral-800 truncate">OECD Social Policy Review: Cash Transfers</p>
+                                        <p class="text-xs text-neutral-500 mt-0.5">oecd.org • Web Article</p>
+                                    </div>
+                                    <i class="fas fa-external-link-alt text-neutral-400 text-xs"></i>
+                                </div>
+                            </a>
+                            
+                            <a href="#" class="block p-3 bg-white border border-neutral-200 rounded-lg hover:border-primary-300 transition">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 bg-neutral-100 rounded flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-book text-green-500 text-sm"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium text-neutral-800 truncate">Journal of Economic Policy: UBI Meta-Analysis</p>
+                                        <p class="text-xs text-neutral-500 mt-0.5">Academic Journal • 2023</p>
+                                    </div>
+                                    <i class="fas fa-external-link-alt text-neutral-400 text-xs"></i>
+                                </div>
+                            </a>
+                            
+                            <a href="#" class="block p-3 bg-white border border-neutral-200 rounded-lg hover:border-primary-300 transition">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 bg-neutral-100 rounded flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-database text-purple-500 text-sm"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium text-neutral-800 truncate">World Bank UBI Program Database</p>
+                                        <p class="text-xs text-neutral-500 mt-0.5">worldbank.org • Dataset</p>
+                                    </div>
+                                    <i class="fas fa-external-link-alt text-neutral-400 text-xs"></i>
+                                </div>
+                            </a>
+                        </div>
+                        
+                        <div class="p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
+                            <p class="text-xs text-neutral-600">
+                                <strong>Disclaimer:</strong> Reference materials are provided for informational purposes. Inclusion does not imply endorsement of their conclusions.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+            </section>
+            
+            <!-- ========================================= -->
+            <!-- SECTION 10: SHARE & EMBED -->
+            <!-- ========================================= -->
+            <section class="px-4 py-4 border-b border-neutral-100 bg-neutral-50">
+                
+                <h2 class="text-sm font-semibold text-neutral-800 mb-4">Share This Poll</h2>
+                
+                <!-- Share Buttons -->
+                <div class="flex items-center gap-2 mb-4">
+                    <button class="flex-1 h-10 bg-[#1DA1F2] hover:bg-[#1a8cd8] text-white text-sm font-medium rounded-lg flex items-center justify-center gap-2 transition">
+                        <i class="fab fa-twitter"></i>
+                        <span>Twitter</span>
+                    </button>
+                    <button class="flex-1 h-10 bg-[#0A66C2] hover:bg-[#094d92] text-white text-sm font-medium rounded-lg flex items-center justify-center gap-2 transition">
+                        <i class="fab fa-linkedin-in"></i>
+                        <span>LinkedIn</span>
+                    </button>
+                    <button class="flex-1 h-10 bg-[#25D366] hover:bg-[#20bd5a] text-white text-sm font-medium rounded-lg flex items-center justify-center gap-2 transition">
+                        <i class="fab fa-whatsapp"></i>
+                        <span>WhatsApp</span>
+                    </button>
+                </div>
+                
+                <!-- Copy Link -->
+                <div class="mb-4">
+                    <p class="text-xs font-medium text-neutral-600 mb-2">Poll Link</p>
+                    <div class="flex items-center gap-2">
+                        <input type="text" value="https://civicpulse.io/poll/2847" readonly class="flex-1 h-10 px-3 bg-white border border-neutral-200 rounded-lg text-sm text-neutral-700 focus:outline-none">
+                        <button class="h-10 px-4 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium rounded-lg transition">
+                            Copy
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Embed Code -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <p class="text-xs font-medium text-neutral-600">Embed Code</p>
+                        <button class="text-xs text-primary-600 font-medium">Customize</button>
+                    </div>
+                    <div class="p-3 bg-neutral-800 rounded-lg">
+                        <code class="text-xs text-green-400 break-all">
+                            &lt;iframe src="https://civicpulse.io/embed/poll/2847" width="100%" height="480" frameborder="0"&gt;&lt;/iframe&gt;
+                        </code>
+                    </div>
+                    <button class="mt-2 w-full h-9 bg-neutral-200 hover:bg-neutral-300 text-neutral-700 text-sm font-medium rounded-lg transition">
+                        Copy Embed Code
+                    </button>
+                </div>
+                
+            </section>
+            
+            <!-- ========================================= -->
+            <!-- SECTION 11: TRUST & SECURITY -->
+            <!-- ========================================= -->
+            <section class="px-4 py-4 border-b border-neutral-100">
+                
+                <h2 class="text-sm font-semibold text-neutral-800 mb-4">Trust & Security</h2>
+                
+                <div class="space-y-3">
+                    <div class="flex items-start gap-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                        <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-shield-alt text-green-600 text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-green-800">Verified Poll</p>
+                            <p class="text-xs text-green-700 mt-0.5">This poll has been reviewed and verified by CivicPulse moderators for authenticity and compliance.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-3 p-3 bg-white border border-neutral-200 rounded-lg">
+                        <div class="w-8 h-8 bg-neutral-100 rounded-full flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-user-secret text-neutral-600 text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-neutral-800">Anonymous Voting</p>
+                            <p class="text-xs text-neutral-600 mt-0.5">Your vote cannot be traced back to your identity. We collect only aggregated statistics.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-3 p-3 bg-white border border-neutral-200 rounded-lg">
+                        <div class="w-8 h-8 bg-neutral-100 rounded-full flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-fingerprint text-neutral-600 text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-neutral-800">One Vote Per User</p>
+                            <p class="text-xs text-neutral-600 mt-0.5                 <div class="flex items-start gap-3 p-3 bg-white border border-neutral-200 rounded-lg">
+                    <div class="w-8 h-8 bg-neutral-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-lock text-neutral-600 text-sm"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-neutral-800">Encrypted Data</p>
+                        <p class="text-xs text-neutral-600 mt-0.5">All data is encrypted in transit and at rest using AES-256 encryption standards.</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-start gap-3 p-3 bg-white border border-neutral-200 rounded-lg">
+                    <div class="w-8 h-8 bg-neutral-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-robot text-neutral-600 text-sm"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-neutral-800">Bot Protection</p>
+                        <p class="text-xs text-neutral-600 mt-0.5">Advanced machine learning algorithms detect and prevent automated voting attempts.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Certifications -->
+            <div class="mt-4 pt-4 border-t border-neutral-200">
+                <p class="text-xs font-medium text-neutral-600 uppercase tracking-wide mb-3">Certifications & Compliance</p>
+                <div class="flex items-center gap-3 flex-wrap">
+                    <div class="px-3 py-2 bg-neutral-100 rounded-lg flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-600 text-sm"></i>
+                        <span class="text-xs font-medium text-neutral-700">GDPR Compliant</span>
+                    </div>
+                    <div class="px-3 py-2 bg-neutral-100 rounded-lg flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-600 text-sm"></i>
+                        <span class="text-xs font-medium text-neutral-700">SOC 2 Type II</span>
+                    </div>
+                    <div class="px-3 py-2 bg-neutral-100 rounded-lg flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-600 text-sm"></i>
+                        <span class="text-xs font-medium text-neutral-700">ISO 27001</span>
+                    </div>
+                </div>
+            </div>
+            
+        </section>
+        
+        <!-- ========================================= -->
+        <!-- SECTION 12: RELATED POLLS -->
+        <!-- ========================================= -->
+        <section class="px-4 py-4 border-b border-neutral-100">
+            
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-sm font-semibold text-neutral-800">Related Polls</h2>
+                <button class="text-xs text-primary-600 font-medium">View All</button>
+            </div>
+            
+            <div class="space-y-3">
+                
+                <!-- Related Poll 1 -->
+                <a href="#" class="block p-4 bg-white border border-neutral-200 rounded-lg hover:border-primary-300 hover:shadow-sm transition">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="px-2 py-0.5 bg-green-50 text-green-700 text-xs font-medium rounded">Live</span>
+                        <span class="text-xs text-neutral-400">Policy & Governance</span>
+                    </div>
+                    <p class="text-sm font-medium text-neutral-800 mb-2 line-clamp-2">
+                        Should minimum wage be tied to inflation and automatically adjusted annually?
+                    </p>
+                    <div class="flex items-center justify-between text-xs text-neutral-500">
+                        <span><i class="fas fa-vote-yea mr-1"></i>32,847 votes</span>
+                        <span><i class="fas fa-clock mr-1"></i>8 days left</span>
+                    </div>
+                    <div class="mt-3 flex items-center gap-2">
+                        <div class="flex-1 h-1.5 bg-neutral-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-primary-500 rounded-full" style="width: 61%"></div>
+                        </div>
+                        <span class="text-xs font-medium text-neutral-600">61% Yes</span>
+                    </div>
+                </a>
+                
+                <!-- Related Poll 2 -->
+                <a href="#" class="block p-4 bg-white border border-neutral-200 rounded-lg hover:border-primary-300 hover:shadow-sm transition">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="px-2 py-0.5 bg-green-50 text-green-700 text-xs font-medium rounded">Live</span>
+                        <span class="text-xs text-neutral-400">Economics</span>
+                    </div>
+                    <p class="text-sm font-medium text-neutral-800 mb-2 line-clamp-2">
+                        What is the most effective approach to reducing wealth inequality?
+                    </p>
+                    <div class="flex items-center justify-between text-xs text-neutral-500">
+                        <span><i class="fas fa-vote-yea mr-1"></i>28,194 votes</span>
+                        <span><i class="fas fa-clock mr-1"></i>15 days left</span>
+                    </div>
+                    <div class="mt-3 flex items-center gap-2">
+                        <div class="flex-1 h-1.5 bg-neutral-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-primary-500 rounded-full" style="width: 38%"></div>
+                        </div>
+                        <span class="text-xs font-medium text-neutral-600">38% Progressive Tax</span>
+                    </div>
+                </a>
+                
+                <!-- Related Poll 3 -->
+                <a href="#" class="block p-4 bg-white border border-neutral-200 rounded-lg hover:border-primary-300 hover:shadow-sm transition">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="px-2 py-0.5 bg-neutral-100 text-neutral-600 text-xs font-medium rounded">Closed</span>
+                        <span class="text-xs text-neutral-400">Labor & Employment</span>
+                    </div>
+                    <p class="text-sm font-medium text-neutral-800 mb-2 line-clamp-2">
+                        Should governments provide job guarantees instead of unemployment benefits?
+                    </p>
+                    <div class="flex items-center justify-between text-xs text-neutral-500">
+                        <span><i class="fas fa-vote-yea mr-1"></i>41,562 votes</span>
+                        <span><i class="fas fa-check-circle mr-1 text-green-500"></i>Completed</span>
+                    </div>
+                    <div class="mt-3 flex items-center gap-2">
+                        <div class="flex-1 h-1.5 bg-neutral-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-neutral-400 rounded-full" style="width: 54%"></div>
+                        </div>
+                        <span class="text-xs font-medium text-neutral-600">54% Yes</span>
+                    </div>
+                </a>
+                
+                <!-- Related Poll 4 -->
+                <a href="#" class="block p-4 bg-white border border-neutral-200 rounded-lg hover:border-primary-300 hover:shadow-sm transition">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="px-2 py-0.5 bg-green-50 text-green-700 text-xs font-medium rounded">Live</span>
+                        <span class="text-xs text-neutral-400">Social Policy</span>
+                    </div>
+                    <p class="text-sm font-medium text-neutral-800 mb-2 line-clamp-2">
+                        Should healthcare be considered a universal right funded by taxation?
+                    </p>
+                    <div class="flex items-center justify-between text-xs text-neutral-500">
+                        <span><i class="fas fa-vote-yea mr-1"></i>67,231 votes</span>
+                        <span><i class="fas fa-clock mr-1"></i>21 days left</span>
+                    </div>
+                    <div class="mt-3 flex items-center gap-2">
+                        <div class="flex-1 h-1.5 bg-neutral-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-primary-500 rounded-full" style="width: 72%"></div>
+                        </div>
+                        <span class="text-xs font-medium text-neutral-600">72% Yes</span>
+                    </div>
+                </a>
+                
+            </div>
+            
+        </section>
+        
+        <!-- ========================================= -->
+        <!-- SECTION 13: COMMENTS / DISCUSSION -->
+        <!-- ========================================= -->
+        <section class="px-4 py-4 border-b border-neutral-100">
+            
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-sm font-semibold text-neutral-800">Discussion</h2>
+                    <span class="px-2 py-0.5 bg-neutral-100 text-neutral-600 text-xs font-medium rounded">847</span>
+                </div>
+                <select class="text-xs bg-neutral-100 border-0 rounded px-2 py-1 text-neutral-600 focus:ring-1 focus:ring-primary-500">
+                    <option>Most Recent</option>
+                    <option>Most Liked</option>
+                    <option>Most Replies</option>
+                </select>
+            </div>
+            
+            <!-- Comment Input -->
+            <div class="mb-4 p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 bg-neutral-200 rounded-full flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-user text-neutral-400 text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <textarea placeholder="Share your thoughts on this poll..." rows="2" class="w-full p-2 bg-white border border-neutral-200 rounded-lg text-sm text-neutral-700 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 resize-none"></textarea>
+                        <div class="flex items-center justify-between mt-2">
+                            <p class="text-xs text-neutral-400">Be respectful and constructive</p>
+                            <button class="h-8 px-4 bg-primary-600 hover:bg-primary-700 text-white text-xs font-medium rounded-lg transition">Post</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Comments List -->
+            <div class="space-y-4">
+                
+                <!-- Comment 1 -->
+                <div class="pb-4 border-b border-neutral-100">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                            <span class="text-xs font-medium text-blue-700">MK</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-sm font-medium text-neutral-800">Michael K.</span>
+                                <span class="px-1.5 py-0.5 bg-primary-100 text-primary-700 text-xs rounded">Economist</span>
+                                <span class="text-xs text-neutral-400">2h ago</span>
+                            </div>
+                            <p class="text-sm text-neutral-700 leading-relaxed mb-2">
+                                The data on pilot programs is compelling, but we need to address the funding mechanism question. A revenue-neutral implementation through VAT adjustments could make this politically viable while maintaining fiscal responsibility.
+                            </p>
+                            <div class="flex items-center gap-4">
+                                <button class="flex items-center gap-1 text-xs text-neutral-500 hover:text-primary-600 transition">
+                                    <i class="far fa-thumbs-up"></i>
+                                    <span>124</span>
+                                </button>
+                                <button class="flex items-center gap-1 text-xs text-neutral-500 hover:text-primary-600 transition">
+                                    <i class="far fa-comment"></i>
+                                    <span>18 replies</span>
+                                </button>
+                                <button class="text-xs text-neutral-500 hover:text-primary-600 transition">
+                                    Share
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Comment 2 -->
+                <div class="pb-4 border-b border-neutral-100">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                            <span class="text-xs font-medium text-green-700">SL</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-sm font-medium text-neutral-800">Sarah L.</span>
+                                <span class="text-xs text-neutral-400">5h ago</span>
+                            </div>
+                            <p class="text-sm text-neutral-700 leading-relaxed mb-2">
+                                I voted for the pilot program option. Finland's experiment showed mixed results on employment but significant improvements in well-being. We need more data before committing to permanent implementation.
+                            </p>
+                            <div class="flex items-center gap-4">
+                                <button class="flex items-center gap-1 text-xs text-neutral-500 hover:text-primary-600 transition">
+                                    <i class="far fa-thumbs-up"></i>
+                                    <span>89</span>
+                                </button>
+                                <button class="flex items-center gap-1 text-xs text-neutral-500 hover:text-primary-600 transition">
+                                    <i class="far fa-comment"></i>
+                                    <span>7 replies</span>
+                                </button>
+                                <button class="text-xs text-neutral-500 hover:text-primary-600 transition">
+                                    Share
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Comment 3 -->
+                <div class="pb-4 border-b border-neutral-100">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                            <span class="text-xs font-medium text-purple-700">DR</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-sm font-medium text-neutral-800">David R.</span>
+                                <span class="px-1.5 py-0.5 bg-amber-100 text-amber-700 text-xs rounded">Policy Analyst</span>
+                                <span class="text-xs text-neutral-400">8h ago</span>
+                            </div>
+                            <p class="text-sm text-neutral-700 leading-relaxed mb-2">
+                                The age demographic breakdown here is fascinating. The correlation between support and age suggests this could become politically inevitable as younger voters become the majority. Policymakers should prepare accordingly.
+                            </p>
+                            <div class="flex items-center gap-4">
+                                <button class="flex items-center gap-1 text-xs text-neutral-500 hover:text-primary-600 transition">
+                                    <i class="far fa-thumbs-up"></i>
+                                    <span>156</span>
+                                </button>
+                                <button class="flex items-center gap-1 text-xs text-neutral-500 hover:text-primary-600 transition">
+                                    <i class="far fa-comment"></i>
+                                    <span>23 replies</span>
+                                </button>
+                                <button class="text-xs text-neutral-500 hover:text-primary-600 transition">
+                                    Share
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+            
+            <!-- Load More Comments -->
+            <button class="mt-4 w-full h-10 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-sm font-medium rounded-lg transition">
+                Load More Comments
+            </button>
+            
+        </section>
+        
+        <!-- ========================================= -->
+        <!-- SECTION 14: FOOTER INFO -->
+        <!-- ========================================= -->
+        <section class="px-4 py-4 bg-neutral-50">
+            
+            <div class="text-center mb-4">
+                <div class="flex items-center justify-center gap-2 mb-2">
+                    <div class="w-6 h-6 bg-primary-600 rounded flex items-center justify-center">
+                        <i class="fas fa-chart-bar text-white text-xs"></i>
+                    </div>
+                    <span class="text-sm font-semibold text-neutral-800">CivicPulse</span>
+                </div>
+                <p class="text-xs text-neutral-500">Data-driven insights for informed democracy</p>
+            </div>
+            
+            <div class="flex items-center justify-center gap-4 text-xs text-neutral-500 mb-4">
+                <a href="#" class="hover:text-primary-600 transition">Terms</a>
+                <span class="w-1 h-1 bg-neutral-300 rounded-full"></span>
+                <a href="#" class="hover:text-primary-600 transition">Privacy</a>
+                <span class="w-1 h-1 bg-neutral-300 rounded-full"></span>
+                <a href="#" class="hover:text-primary-600 transition">Contact</a>
+                <span class="w-1 h-1 bg-neutral-300 rounded-full"></span>
+                <a href="#" class="hover:text-primary-600 transition">API</a>
+            </div>
+            
+            <p class="text-center text-xs text-neutral-400">
+                © 2025 CivicPulse Research Platform. All rights reserved.
+            </p>
+            
+        </section>
+        
+    </main>
+    
+    <!-- ========================================= -->
+    <!-- SECTION 15: STICKY BOTTOM CTA -->
+    <!-- ========================================= -->
+    <div class="sticky-cta border-t border-neutral-200 px-4 py-3">
+        <div class="flex items-center gap-3">
+            <button class="flex-1 h-11 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium rounded-lg transition flex items-center justify-center gap-2">
+                <i class="fas fa-sign-in-alt"></i>
+                Sign In to Vote
+            </button>
+            <button class="h-11 w-11 bg-neutral-100 hover:bg-neutral-200 text-neutral-600 rounded-lg transition flex items-center justify-center">
+                <i class="fas fa-share-alt"></i>
+            </button>
+            <button class="h-11 w-11 bg-neutral-100 hover:bg-neutral-200 text-neutral-600 rounded-lg transition flex items-center justify-center">
+                <i class="far fa-bookmark"></i>
+            </button>
+        </div>
+        <p class="text-center text-xs text-neutral-400 mt-2">Your vote is anonymous and helps shape public discourse</p>
+    </div>
+    
+</div>
+
+<!-- ========================================= -->
+<!-- JAVASCRIPT -->
+<!-- ========================================= -->
+<script>
+    // ===== TAB SWITCHING =====
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const tabName = this.dataset.tab;
+            
+            // Update button styles
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.remove('text-primary-600', 'border-primary-600');
+                b.classList.add('text-neutral-500', 'border-transparent');
+            });
+            this.classList.remove('text-neutral-500', 'border-transparent');
+            this.classList.add('text-primary-600', 'border-primary-600');
+            
+            // Show/hide content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(tabName + '-tab').classList.add('active');
+        });
+    });
+    
+    // ===== ACCORDION FUNCTIONALITY =====
+    document.querySelectorAll('.accordion-header').forEach(header => {
+        header.addEventListener('click', function() {
+            const content = this.nextElementSibling;
+            const icon = this.querySelector('.accordion-icon');
+            
+            content.classList.toggle('open');
+            icon.classList.toggle('rotate-180');
+        });
+    });
+    
+    // ===== INITIALIZE CHARTS =====
+    document.addEventListener('DOMContentLoaded', function() {
+        
+        // Trend Chart
+        const trendCtx = document.getElementById('trendChart');
+        if (trendCtx) {
+            new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan 8', 'Jan 9', 'Jan 10', 'Jan 11', 'Jan 12', 'Jan 13', 'Jan 14'],
+                    datasets: [
+                        {
+                            label: 'Yes, implement',
+                            data: [38.1, 39.2, 40.1, 40.8, 41.5, 41.9, 42.3],
+                            borderColor: '#0ea5e9',
+                            backgroundColor: 'rgba(14, 165, 233, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 0,
+                            pointHoverRadius: 4
+                        },
+                        {
+                            label: 'Pilot first',
+                            data: [30.2, 29.8, 29.5, 29.1, 28.9, 28.8, 28.7],
+                            borderColor: '#6b7280',
+                            backgroundColor: 'rgba(107, 114, 128, 0.05)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 0,
+                            pointHoverRadius: 4
+                        },
+                        {
+                            label: 'Targeted welfare',
+                            data: [19.4, 19.1, 18.8, 18.6, 18.4, 18.3, 18.2],
+                            borderColor: '#a3a3a3',
+                            backgroundColor: 'rgba(163, 163, 163, 0.05)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 0,
+                            pointHoverRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 8,
+                                boxHeight: 8,
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                font: { size: 10, family: 'Inter' },
+                                color: '#737373',
+                                padding: 12
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#262626',
+                            titleFont: { size: 11, family: 'Inter' },
+                            bodyFont: { size: 10, family: 'Inter' },
+                            padding: 8,
+                            cornerRadius: 6,
+                            displayColors: true,
+                            boxWidth: 8,
+                            boxHeight: 8,
+                            usePointStyle: true,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y + '%';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                font: { size: 9, family: 'Inter' },
+                                color: '#a3a3a3'
+                            }
+                        },
+                        y: {
+                            min: 15,
+                            max: 50,
+                            grid: {
+                                color: '#f5f5f5',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                font: { size: 9, family: 'Inter' },
+                                color: '#a3a3a3',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    }
+                }
+            });
+        }
+        
+        // Income Distribution Chart
+        const incomeCtx = document.getElementById('incomeChart');
+        if (incomeCtx) {
+            new Chart(incomeCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['<$30K', '$30-50K', '$50-75K', '$75-100K', '$100-150K', '>$150K'],
+                    datasets: [{
+                        label: 'Support Rate',
+                        data: [82, 76, 71, 65, 58, 51],
+                        backgroundColor: [
+                            '#0ea5e9',
+                            '#38bdf8',
+                            '#7dd3fc',
+                            '#bae6fd',
+                            '#e0f2fe',
+                            '#f0f9ff'
+                        ],
+                        borderRadius: 4,
+                        barThickness: 24
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#262626',
+                            titleFont: { size: 11, family: 'Inter' },
+                            bodyFont: { size: 10, family: 'Inter' },
+                            padding: 8,
+                            cornerRadius: 6,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.parsed.x + '% support UBI';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            min: 0,
+                            max: 100,
+                            grid: {
+                                color: '#f5f5f5',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                font: { size: 9, family: 'Inter' },
+                                color: '#a3a3a3',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: {
+                                font: { size: 9, family: 'Inter' },
+                                color: '#525252'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+    });
+    
+    // ===== COPY FUNCTIONALITY =====
+    function copyToClipboard(text, button) {
+        navigator.clipboard.writeText(text).then(() => {
+            const originalText = button.textContent;
+            button.textContent = 'Copied!';
+            button.classList.add('bg-green-600');
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.classList.remove('bg-green-600');
+            }, 2000);
+        });
+    }
+    
+    // ===== VOTING OPTION SELECTION =====
+    document.querySelectorAll('.leading-indicator, .bg-white.border.border-neutral-200.rounded-lg.p-4.cursor-pointer').forEach(option => {
+        option.addEventListener('click', function() {
+            // Visual feedback only - actual voting requires login
+            this.classList.add('ring-2', 'ring-primary-500/30');
+            setTimeout(() => {
+                this.classList.remove('ring-2', 'ring-primary-500/30');
+            }, 300);
+        });
+    });
+    
+    // ===== SMOOTH SCROLL FOR INTERNAL LINKS =====
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    });
+    
+    // ===== LAZY LOADING ANIMATION =====
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, observerOptions);
+    
+    document.querySelectorAll('section').forEach(section => {
+        section.style.opacity = '0';
+        section.style.transform = 'translateY(10px)';
+        section.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+        observer.observe(section);
+    });
+    
+    // Immediately show first sections
+    setTimeout(() => {
+        document.querySelectorAll('section').forEach(section => {
+            section.style.opacity = '1';
+            section.style.transform = 'translateY(0)';
+        });
+    }, 100);
+    
+    // ===== PROGRESS BAR ANIMATION =====
+    function animateProgressBars() {
+        document.querySelectorAll('.progress-bar').forEach(bar => {
+            const width = bar.style.width;
+            bar.style.width = '0%';
+            setTimeout(() => {
+                bar.style.width = width;
+            }, 300);
+        });
+    }
+    
+    // Trigger on page load
+    setTimeout(animateProgressBars, 500);
+    
+    // ===== CONSOLE BRANDING =====
+    console.log('%c CivicPulse Research Platform ', 'background: #0ea5e9; color: white; font-size: 14px; padding: 8px 16px; border-radius: 4px;');
+    console.log('%c Poll Detail Page | Production Ready ', 'color: #737373; font-size: 11px;');
+    
+</script>

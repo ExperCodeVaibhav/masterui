@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poll Results | Organizer Dashboard</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Custom scrollbar */
+        .content-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .content-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .content-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 2px;
+        }
+        .content-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        /* Collapsible sections */
+        .section-content {
+            max-height: 2000px;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out, opacity 0.2s ease;
+        }
+        .section-content.collapsed {
+            max-height: 0;
+            opacity: 0;
+        }
+        
+        /* Chart bars animation */
+        .chart-bar {
+            transition: width 0.8s ease-out;
+        }
+        
+        /* Timeline dot pulse */
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .pulse-dot {
+            animation: pulse-dot 2s infinite;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-200 min-h-screen">
+    
+    <!-- ============================================== -->
+    <!-- MOBILE-WIDTH CONTAINER (Centered on Desktop)  -->
+    <!-- ============================================== -->
+    <div class="max-w-[420px] mx-auto min-h-screen bg-slate-50 shadow-xl flex flex-col">
+        
+        <!-- ========================================== -->
+        <!-- SECTION 1: STICKY POLL HEADER             -->
+        <!-- ========================================== -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-50">
+            <!-- Top Bar -->
+            <div class="px-4 py-3 flex items-center justify-between border-b border-slate-100">
+                <button onclick="history.back()" class="flex items-center gap-2 text-slate-600 hover:text-slate-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    <span class="text-sm font-medium">Back</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <button class="p-2 rounded-lg hover:bg-slate-100 transition-colors" title="Refresh Data">
+                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                    </button>
+                    <button class="p-2 rounded-lg hover:bg-slate-100 transition-colors" title="More Options">
+                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Poll Info -->
+            <div class="px-4 py-3">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex-1 min-w-0">
+                        <h1 class="text-base font-semibold text-slate-800 leading-snug">
+                            Q4 2024 Product Roadmap Priorities
+                        </h1>
+                        <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+                            <span class="text-xs font-medium px-2 py-0.5 bg-slate-100 text-slate-600 rounded">
+                                Business Strategy
+                            </span>
+                            <span class="text-xs text-slate-400">|</span>
+                            <span class="text-xs text-slate-500">Oct 1 - Oct 31, 2024</span>
+                        </div>
+                    </div>
+                    <span class="flex-shrink-0 px-2.5 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md">
+                        Active
+                    </span>
+                </div>
+                
+                <!-- Quick Actions -->
+                <div class="flex items-center gap-2 mt-3">
+                    <button class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                        </svg>
+                        Share
+                    </button>
+                    <button class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Export
+                    </button>
+                    <button class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"></path>
+                        </svg>
+                        Close
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Live Indicator -->
+            <div class="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 bg-emerald-500 rounded-full pulse-dot"></span>
+                    <span class="text-xs text-slate-600">Live updates enabled</span>
+                </div>
+                <span class="text-xs text-slate-400">Last synced: 2 min ago</span>
+            </div>
+        </header>
+        
+        <!-- ========================================== -->
+        <!-- MAIN SCROLLABLE CONTENT                   -->
+        <!-- ========================================== -->
+        <main class="flex-1 overflow-y-auto content-scroll pb-20">
+            
+            <!-- ====================================== -->
+            <!-- SECTION 2: RESULT SUMMARY CARDS       -->
+            <!-- ====================================== -->
+            <section class="p-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Total Votes -->
+                    <div class="bg-white rounded-lg border border-slate-200 p-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-slate-500">Total Votes</span>
+                            <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                            </svg>
+                        </div>
+                        <p class="text-xl font-bold text-slate-800 mt-1">12,847</p>
+                        <div class="flex items-center gap-1 mt-1">
+                            <svg class="w-3 h-3 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+                            </svg>
+                            <span class="text-xs text-emerald-600">+847 today</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Total Views -->
+                    <div class="bg-white rounded-lg border border-slate-200 p-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-slate-500">Total Views</span>
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                        </div>
+                        <p class="text-xl font-bold text-slate-800 mt-1">45,231</p>
+                        <span class="text-xs text-slate-400 mt-1 block">28.4% conversion</span>
+                    </div>
+                    
+                    <!-- Participation Rate -->
+                    <div class="bg-white rounded-lg border border-slate-200 p-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-slate-500">Participation</span>
+                            <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <p class="text-xl font-bold text-slate-800 mt-1">78.4%</p>
+                        <span class="text-xs text-slate-400 mt-1 block">of invited users</span>
+                    </div>
+                    
+                    <!-- Regions -->
+                    <div class="bg-white rounded-lg border border-slate-200 p-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-slate-500">Regions</span>
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <p class="text-xl font-bold text-slate-800 mt-1">24</p>
+                        <span class="text-xs text-slate-400 mt-1 block">countries</span>
+                    </div>
+                </div>
+                
+                <!-- Avg Votes Per Hour -->
+                <div class="bg-white rounded-lg border border-slate-200 p-3 mt-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-slate-500">Average Voting Rate</span>
+                            <p class="text-lg font-bold text-slate-800 mt-0.5">127 votes/hour</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-slate-500">Peak Hour</span>
+                            <p class="text-sm font-semibold text-slate-700 mt-0.5">2:00 PM - 3:00 PM</p>
+                        </div>
+                    </div>
+                    <!-- Mini trend line -->
+                    <div class="flex items-end gap-0.5 mt-3 h-8">
+                        <div class="flex-1 bg-slate-200 rounded-sm" style="height: 40%"></div>
+                        <div class="flex-1 bg-slate-200 rounded-sm" style="height: 55%"></div>
+                        <div class="flex-1 bg-slate-200 rounded-sm" style="height: 45%"></div>
+                        <div class="flex-1 bg-slate-300 rounded-sm" style="height: 70%"></div>
+                        <div class="flex-1 bg-blue-500 rounded-sm" style="height: 100%"></div>
+                        <div class="flex-1 bg-slate-300 rounded-sm" style="height: 85%"></div>
+                        <div class="flex-1 bg-slate-200 rounded-sm" style="height: 60%"></div>
+                        <div class="flex-1 bg-slate-200 rounded-sm" style="height: 50%"></div>
+                        <div class="flex-1 bg-slate-200 rounded-sm" style="height: 35%"></div>
+                        <div class="flex-1 bg-slate-200 rounded-sm" style="height: 30%"></div>
+                        <div class="flex-1 bg-slate-200 rounded-sm" style="height: 25%"></div>
+                        <div class="flex-1 bg-slate-200 rounded-sm" style="height: 20%"></div>
+                    </div>
+                    <div class="flex justify-between mt-1">
+                        <span class="text-[10px] text-slate-400">12 AM</span>
+                        <span class="text-[10px] text-slate-400">12 PM</span>
+                        <span class="text-[10px] text-slate-400">11 PM</span>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- ====================================== -->
+            <!-- SECTION 3: WINNING OPTION HIGHLIGHT   -->
+            <!-- ====================================== -->
+            <section class="px-4 pb-4">
+                <div class="bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl p-4 text-white">
+                    <div class="flex items-center gap-2 mb-3">
+                        <svg class="w-5 h-5 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path>
+                        </svg>
+                        <span class="text-xs font-medium text-blue-200 uppercase tracking-wide">Leading Option</span>
+                    </div>
+                    
+                    <h3 class="text-lg font-bold leading-snug">AI-Powered Analytics Dashboard</h3>
+                    <p class="text-blue-200 text-sm mt-1">Option B</p>
+                    
+                    <div class="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-blue-500/30">
+                        <div>
+                            <p class="text-2xl font-bold">42.3%</p>
+                            <p class="text-xs text-blue-200">Vote Share</p>
+                        </div>
+                        <div>
+                            <p class="text-2xl font-bold">+8.7%</p>
+                            <p class="text-xs text-blue-200">Margin</p>
+                        </div>
+                        <div>
+                            <p class="text-2xl font-bold">94%</p>
+                            <p class="text-xs text-blue-200">Confidence</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 p-2.5 bg-blue-500/30 rounded-lg">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span class="text-xs text-blue-100">Result stabilized 18 hours ago. Margin consistent for last 2,400 votes.</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- ====================================== -->
+            <!-- SECTION 4: OPTION-WISE BREAKDOWN      -->
+            <!-- ====================================== -->
+            <section class="px-4 pb-4">
+                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                    <!-- Section Header -->
+                    <button 
+                        onclick="toggleSection('options-section')"
+                        class="w-full px-4 py-3 flex items-center justify-between bg-slate-50 border-b border-slate-200"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                            <span class="text-sm font-semibold text-slate-700">Option-wise Breakdown</span>
+                        </div>
+                        <svg id="options-section-icon" class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    
+                    <!-- Section Content -->
+                    <div id="options-section" class="section-content">
+                        <div class="p-4 space-y-4">
+                            
+                            <!-- Option B - Leading -->
+                            <div class="relative">
+                                <div class="absolute -left-4 top-0 bottom-0 w-1 bg-blue-500 rounded-r"></div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">B</span>
+                                        <span class="text-sm font-medium text-slate-800">AI-Powered Analytics Dashboard</span>
+                                    </div>
+                                    <span class="text-xs font-medium text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">Leading</span>
+                                </div>
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-blue-500 rounded-full chart-bar" style="width: 42.3%"></div>
+                                    </div>
+                                    <span class="text-sm font-bold text-slate-800 w-14 text-right">42.3%</span>
+                                </div>
+                                <div class="flex items-center gap-4 text-xs text-slate-500">
+                                    <span>5,432 votes</span>
+                                    <span class="flex items-center gap-1 text-emerald-600">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+                                        </svg>
+                                        +2.1% today
+                                    </span>
+                                    <span>Peak: 3:00 PM</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Option A -->
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">A</span>
+                                        <span class="text-sm font-medium text-slate-800">Mobile-First Platform Redesign</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-slate-400 rounded-full chart-bar" style="width: 33.6%"></div>
+                                    </div>
+                                    <span class="text-sm font-bold text-slate-800 w-14 text-right">33.6%</span>
+                                </div>
+                                <div class="flex items-center gap-4 text-xs text-slate-500">
+                                    <span>4,316 votes</span>
+                                    <span class="flex items-center gap-1 text-red-500">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                                        </svg>
+                                        -0.8% today
+                                    </span>
+                                    <span>Peak: 11:00 AM</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Option C -->
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">C</span>
+                                        <span class="text-sm font-medium text-slate-800">Enterprise API Expansion</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-slate-400 rounded-full chart-bar" style="width: 18.2%"></div>
+                                    </div>
+                                    <span class="text-sm font-bold text-slate-800 w-14 text-right">18.2%</span>
+                                </div>
+                                <div class="flex items-center gap-4 text-xs text-slate-500">
+                                    <span>2,338 votes</span>
+                                    <span class="flex items-center gap-1 text-slate-400">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                                        </svg>
+                                        No change
+                                    </span>
+                                    <span>Peak: 2:00 PM</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Option D -->
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">D</span>
+                                        <span class="text-sm font-medium text-slate-800">Customer Portal Overhaul</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-slate-400 rounded-full chart-bar" style="width: 5.9%"></div>
+                                    </div>
+                                    <span class="text-sm font-bold text-slate-800 w-14 text-right">5.9%</span>
+                                </div>
+                                <div class="flex items-center gap-4 text-xs text-slate-500">
+                                    <span>761 votes</span>
+                                    <span class="flex items-center gap-1 text-red-500">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                                        </svg>
+                                        -1.3% today
+                                    </span>
+                                    <span>Peak: 9:00 AM</span>
+                                </div>
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- ====================================== -->
+            <!-- SECTION 5: VOTING TIMELINE & TRENDS   -->
+            <!-- ====================================== -->
+            <section class="px-4 pb-4">
+                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                    <button 
+                        onclick="toggleSection('timeline-section')"
+                        class="w-full px-4 py-3 flex items-center justify-between bg-slate-50 border-b border-slate-200"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path>
+                            </svg>
+                            <span class="text-sm font-semibold text-slate-700">Voting Timeline</span>
+                        </div>
+                        <svg id="timeline-section-icon" class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    
+                    <div id="timeline-section" class="section-content">
+                        <div class="p-4">
+                            <!-- Time Period Selector -->
+                            <div class="flex gap-1 p-1 bg-slate-100 rounded-lg mb-4">
+                                <button class="flex-1 py-1.5 text-xs font-medium text-white bg-slate-700 rounded-md">24H</button>
+                                <button class="flex-1 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-800 rounded-md">7D</button>
+                                <button class="flex-1 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-800 rounded-md">30D</button>
+                                <button class="flex-1 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-800 rounded-md">All</button>
+                            </div>
+                            
+                            <!-- Chart Area -->
+                            <div class="relative h-40 mb-4">
+                                <!-- Y-axis labels -->
+                                <div class="absolute left-0 top-0 bottom-0 w-8 flex flex-col justify-between text-[10px] text-slate-400">
+                                    <span>500</span>
+                                    <span>375</span>
+                                    <span>250</span>
+                                    <span>125</span>
+                                    <span>0</span>
+                                </div>
+                                
+                                <!-- Chart grid and bars -->
+                                <div class="ml-10 h-full flex items-end gap-1 border-l border-b border-slate-200 relative">
+                                    <!-- Grid lines -->
+                                    <div class="absolute inset-0 flex flex-col justify-between pointer-events-none">
+                                        <div class="border-b border-dashed border-slate-100"></div>
+                                        <div class="border-b border-dashed border-slate-100"></div>
+                                        <div class="border-b border-dashed border-slate-100"></div>
+                                        <div class="border-b border-dashed border-slate-100"></div>
+                                    </div>
+                                    
+                                    <!-- Bars -->
+                                    <div class="flex-1 bg-slate-200 rounded-t" style="height: 25%"></div>
+                                    <div class="flex-1 bg-slate-200 rounded-t" style="height: 30%"></div>
+                                    <div class="flex-1 bg-slate-200 rounded-t" style="height: 35%"></div>
+                                    <div class="flex-1 bg-slate-200 rounded-t" style="height: 40%"></div>
+                                    <div class="flex-1 bg-slate-300 rounded-t" style="height: 55%"></div>
+                                    <div class="flex-1 bg-slate-300 rounded-t" style="height: 65%"></div>
+                                    <div class="flex-1 bg-blue-400 rounded-t" style="height: 85%"></div>
+                                    <div class="flex-1 bg-blue-500 rounded-t relative" style="height: 100%">
+                                        <!-- Peak indicator -->
+                                        <div class="absolute -top-6 left-1/2 transform -translate-x-1/2 px-1.5 py-0.5 bg-blue-600 text-white text-[9px] font-medium rounded whitespace-nowrap">
+                                            Peak
+                                        </div>
+                                    </div>
+                                    <div class="flex-1 bg-blue-400 rounded-t" style="height: 90%"></div>
+                                    <div class="flex-1 bg-slate-300 rounded-t" style="height: 70%"></div>
+                                    <div class="flex-1 bg-slate-300 rounded-t" style="height: 60%"></div>
+                                    <div class="flex-1 bg-slate-200 rounded-t" style="height: 45%"></div>
+                                    <div class="flex-1 bg-slate-200 rounded-t" style="height: 38%"></div>
+                                    <div class="flex-1 bg-slate-200 rounded-t" style="height: 32%"></div>
+                                    <div class="flex-1 bg-slate-200 rounded-t" style="height: 28%"></div>
+                                    <div class="flex-1 bg-slate-200 rounded-t" style="height: 22%"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- X-axis labels -->
+                            <div class="ml-10 flex justify-between text-[10px] text-slate-400">
+                                <span>12 AM</span>
+                                <span>6 AM</span>
+                                <span>12 PM</span>
+                                <span>6 PM</span>
+                                <span>Now</span>
+                            </div>
+                            
+                            <!-- Insights -->
+                            <div class="mt-4 space-y-2">
+                                <div class="flex items-start gap-2 p-2 bg-amber-50 border border-amber-200 rounded-lg">
+                                    <svg class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                    </svg>
+                                    <div>
+                                        <p class="text-xs font-medium text-amber-800">Spike Detected</p>
+                                        <p class="text-xs text-amber-700">478 votes between 2:00 PM - 3:00 PM after email campaign.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-2 p-2 bg-slate-50 border border-slate-200 rounded-lg">
+                                    <svg class="w-4 h-4 text-slate-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <div>
+                                        <p class="text-xs font-medium text-slate-700">Low Activity Period</p>
+                                        <p class="text-xs text-slate-500">3:00 AM - 6:00 AM had only 89 total votes.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- ====================================== -->
+            <!-- SECTION 6: DEMOGRAPHICS ANALYSIS      -->
+            <!-- ====================================== -->
+            <section class="px-4 pb-4">
+                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                    <button 
+                        onclick="toggleSection('demographics-section')"
+                        class="w-full px-4 py-3 flex items-center justify-between bg-slate-50 border-b border-slate-200"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                            <span class="text-sm font-semibold text-slate-700">Demographics Analysis</span>
+                        </div>
+                        <svg id="demographics-section-icon" class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    
+                    <div id="demographics-section" class="section-content">
+                        <div class="p-4 space-y-5">
+                            
+                            <!-- Age Groups -->
+                            <div>
+                                <h4 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-3">Age Distribution</h4>
+                                <div class="space-y-2">
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-xs text-slate-500 w-12">18-24</span>
+                                        <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-400 rounded-full" style="width: 18%"></div>
+                                        </div>
+                                        <span class="text-xs font-medium text-slate-700 w-10 text-right">18%</span>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-xs text-slate-500 w-12">25-34</span>
+                                        <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500 rounded-full" style="width: 35%"></div>
+                                        </div>
+                                        <span class="text-xs font-medium text-slate-700 w-10 text-right">35%</span>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-xs text-slate-500 w-12">35-44</span>
+                                        <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-600 rounded-full" style="width: 28%"></div>
+                                        </div>
+                                        <span class="text-xs font-medium text-slate-700 w-10 text-right">28%</span>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-xs text-slate-500 w-12">45-54</span>
+                                        <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full bg-slate-400 rounded-full" style="width: 12%"></div>
+                                        </div>
+                                        <span class="text-xs font-medium text-slate-700 w-10 text-right">12%</span>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-xs text-slate-500 w-12">55+</span>
+                                        <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full bg-slate-300 rounded-full" style="width: 7%"></div>
+                                        </div>
+                                        <span class="text-xs font-medium text-slate-700 w-10 text-right">7%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Top Regions -->
+                            <div>
+                                <h4 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-3">Top Regions</h4>
+                                <div class="space-y-2">
+                                    <div class="flex items-center justify-between py-2 border-b border-slate-100">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-sm">🇺🇸</span>
+                                            <span class="text-sm text-slate-700">United States</span>
+                                        </div>
+                                        <div class="text-right">
+                                            <span class="text-sm font-semibold text-slate-800">4,231</span>
+                                            <span class="text-xs text-slate-400 ml-1">32.9%</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between py-2 border-b border-slate-100">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-sm">🇬🇧</span>
+                                            <span class="text-sm text-slate-700">United Kingdom</span>
+                                        </div>
+                                        <div class="text-right">
+                                            <span class="text-sm font-semibold text-slate-800">2,156</span>
+                                            <span class="text-xs text-slate-400 ml-1">16.8%</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between py-2 border-b border-slate-100">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-sm">🇩🇪</span>
+                                            <span class="text-sm text-slate-700">Germany</span>
+                                        </div>
+                                        <div class="text-right">
+                                            <span class="text-sm font-semibold text-slate-800">1,847</span>
+                                            <span class="text-xs text-slate-400 ml-1">14.4%</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between py-2 border-b border-slate-100">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-sm">🇮🇳</span>
+                                            <span class="text-sm text-slate-700">India</span>
+                                        </div>
+                                        <div class="text-right">
+                                            <span class="text-sm font-semibold text-slate-800">1,523</span>
+                                            <span class="text-xs text-slate-400 ml-1">11.9%</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between py-2">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-sm">🇨🇦</span>
+                                            <span class="text-sm text-slate-700">Canada</span>
+                                        </div>
+                                        <div class="text-right">
+                                            <span class="text-sm font-semibold text-slate-800">987</span>
+                                            <span class="text-xs text-slate-400 ml-1">7.7%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button class="w-full mt-3 py-2 text-xs font-medium text-blue-600 hover:text-blue-700">
+                                    View all 24 regions
+                                </button>
+                            </div>
+                            
+                            <!-- Interest Categories -->
+                            <div>
+                                <h4 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-3">Voter Interest Categories</h4>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 rounded-full">Technology (42%)</span>
+                                    <span class="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 rounded-full">Business (28%)</span>
+                                    <span class="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 rounded-full">Finance (18%)</span>
+                                    <span class="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 rounded-full">Marketing (12%)</span>
+                                </div>
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- ====================================== -->
+            <!-- SECTION 7: REACH & SOURCE ANALYSIS    -->
+            <!-- ====================================== -->
+            <section class="px-4 pb-4">
+                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                    <button 
+                        onclick="toggleSection('reach-section')"
+                        class="w-full px-4 py-3 flex items-center justify-between bg-slate-50 border-b border-slate-200"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                            </svg>
+                            <span class="text-sm font-semibold text-slate-700">Reach & Source Analysis</span>
+                        </div>
+                        <svg id="reach-section-icon" class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    
+                    <div id="reach-section" class="section-content">
+                        <div class="p-4 space-y-4">
+                            
+                            <!-- Direct vs Shared -->
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="p-3 bg-blue-50 border border-blue-100 rounded-lg">
+                                    <p class="text-xs text-blue-600 font-medium">Direct Access</p>
+                                    <p class="text-xl font-bold text-blue-800 mt-1">67.3%</p>
+                                    <p class="text-xs text-blue-500 mt-1">8,645 votes</p>
+                                </div>
+                                <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                                    <p class="text-xs text-slate-600 font-medium">Shared Links</p>
+                                    <p class="text-xl font-bold text-slate-800 mt-1">32.7%</p>
+                                    <p class="text-xs text-slate-500 mt-1">4,202 votes</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Referral Channels -->
+                            <div>
+                                <h4 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-3">Traffic Sources</h4>
+                                <div class="space-y-3">
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="text-xs text-slate-600">Email Campaign</span>
+                                            <span class="text-xs font-medium text-slate-800">45.2%</span>
+                                        </div>
+                                        <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500 rounded-full" style="width: 45.2%"></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="text-xs text-slate-600">Direct Link</span>
+                                            <span class="text-xs font-medium text-slate-800">28.4%</span>
+                                        </div>
+                                        <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full bg-slate-400 rounded-full" style="width: 28.4%"></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="text-xs text-slate-600">Internal Dashboard</span>
+                                            <span class="text-xs font-medium text-slate-800">15.8%</span>
+                                        </div>
+                                        <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full bg-slate-300 rounded-full" style="width: 15.8%"></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="text-xs text-slate-600">Slack Integration</span>
+                                            <span class="text-xs font-medium text-slate-800">7.1%</span>
+                                        </div>
+                                        <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full bg-slate-200 rounded-full" style="width: 7.1%"></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="text-xs text-slate-600">External Embed</span>
+                                            <span class="text-xs font-medium text-slate-800">3.5%</span>
+                                        </div>
+                                        <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full bg-slate-200 rounded-full" style="width: 3.5%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- External Reach Stats -->
+                            <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-xs text-slate-500">Unique Share Links Generated</p>
+                                        <p class="text-lg font-bold text-slate-800">847</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-xs text-slate-500">Avg. Votes per Link</p>
+                                        <p class="text-lg font-bold text-slate-800">4.96</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- ====================================== -->
+            <!-- SECTION 8: INTEGRITY & TRUST SIGNALS  -->
+            <!-- ====================================== -->
+            <section class="px-4 pb-4">
+                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                    <button 
+                        onclick="toggleSection('integrity-section')"
+                        class="w-full px-4 py-3 flex items-center justify-between bg-slate-50 border-b border-slate-200"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                            </svg>
+                            <span class="text-sm font-semibold text-slate-700">Integrity & Trust Signals</span>
+                        </div>
+                        <svg id="integrity-section-icon" class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    
+                    <div id="integrity-section" class="section-content">
+                        <div class="p-4 space-y-3">
+                            
+                            <!-- Trust Score -->
+                                                         <!-- Trust Score -->
+                            <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-lg">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-12 h-12 bg-emerald-500 rounded-full flex items-center justify-center">
+                                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-semibold text-emerald-800">Trust Score</p>
+                                            <p class="text-xs text-emerald-600">High integrity detected</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-2xl font-bold text-emerald-700">96.4%</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Integrity Metrics -->
+                            <div class="space-y-3">
+                                
+                                <!-- Verified Users -->
+                                <div class="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-lg">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                                            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-medium text-slate-700">Verified Users</p>
+                                            <p class="text-xs text-slate-500">Email/SSO authenticated</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-lg font-bold text-slate-800">94.2%</p>
+                                        <p class="text-xs text-slate-400">12,102 users</p>
+                                    </div>
+                                </div>
+                                
+                                <!-- Duplicate Detection -->
+                                <div class="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-lg">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 bg-slate-100 rounded-lg flex items-center justify-center">
+                                            <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-medium text-slate-700">Duplicate Attempts</p>
+                                            <p class="text-xs text-slate-500">Blocked by system</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-lg font-bold text-slate-800">23</p>
+                                        <p class="text-xs text-emerald-500">0.18% of total</p>
+                                    </div>
+                                </div>
+                                
+                                <!-- Anomaly Detection -->
+                                <div class="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-lg">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center">
+                                            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-medium text-slate-700">Anomalies Flagged</p>
+                                            <p class="text-xs text-slate-500">Unusual patterns detected</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-lg font-bold text-amber-600">3</p>
+                                        <button class="text-xs text-blue-600 hover:text-blue-700 font-medium">Review</button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Vote Lock Status -->
+                                <div class="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-lg">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center">
+                                            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-medium text-slate-700">Vote Lock Enforcement</p>
+                                            <p class="text-xs text-slate-500">One vote per user policy</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="px-2 py-1 text-xs font-medium text-emerald-700 bg-emerald-100 rounded-md">Active</span>
+                                    </div>
+                                </div>
+                                
+                            </div>
+                            
+                            <!-- Security Log Summary -->
+                            <div class="mt-4 p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-semibold text-slate-600">Recent Security Events</span>
+                                    <button class="text-xs text-blue-600 hover:text-blue-700 font-medium">View All</button>
+                                </div>
+                                <div class="space-y-2">
+                                    <div class="flex items-center gap-2 text-xs">
+                                        <span class="w-1.5 h-1.5 bg-amber-500 rounded-full"></span>
+                                        <span class="text-slate-500">Oct 18, 14:32</span>
+                                        <span class="text-slate-700">Unusual voting pattern detected from IP range</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-xs">
+                                        <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                                        <span class="text-slate-500">Oct 18, 12:15</span>
+                                        <span class="text-slate-700">8 duplicate attempts blocked</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-xs">
+                                        <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                                        <span class="text-slate-500">Oct 17, 23:45</span>
+                                        <span class="text-slate-700">Daily integrity check passed</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- ====================================== -->
+            <!-- SECTION 9: ORGANIZER ACTIONS PANEL    -->
+            <!-- ====================================== -->
+            <section class="px-4 pb-4">
+                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                    <button 
+                        onclick="toggleSection('actions-section')"
+                        class="w-full px-4 py-3 flex items-center justify-between bg-slate-50 border-b border-slate-200"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                            <span class="text-sm font-semibold text-slate-700">Organizer Actions</span>
+                        </div>
+                        <svg id="actions-section-icon" class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    
+                    <div id="actions-section" class="section-content">
+                        <div class="p-4 space-y-3">
+                            
+                            <!-- Primary Actions -->
+                            <div class="grid grid-cols-2 gap-3">
+                                
+                                <!-- Extend Poll -->
+                                <button class="flex flex-col items-center gap-2 p-4 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors">
+                                    <div class="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
+                                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                    </div>
+                                    <span class="text-sm font-medium text-blue-700">Extend Poll</span>
+                                    <span class="text-xs text-blue-500">Add more time</span>
+                                </button>
+                                
+                                <!-- Close Poll -->
+                                <button class="flex flex-col items-center gap-2 p-4 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors">
+                                    <div class="w-10 h-10 bg-red-500 rounded-lg flex items-center justify-center">
+                                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"></path>
+                                        </svg>
+                                    </div>
+                                    <span class="text-sm font-medium text-red-700">Close Poll</span>
+                                    <span class="text-xs text-red-500">End voting now</span>
+                                </button>
+                                
+                            </div>
+                            
+                            <!-- Secondary Actions -->
+                            <div class="space-y-2">
+                                
+                                <!-- Archive Poll -->
+                                <button class="w-full flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors">
+                                    <div class="w-8 h-8 bg-slate-200 rounded-lg flex items-center justify-center">
+                                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1 text-left">
+                                        <p class="text-sm font-medium text-slate-700">Archive Poll</p>
+                                        <p class="text-xs text-slate-500">Move to archived polls section</p>
+                                    </div>
+                                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                    </svg>
+                                </button>
+                                
+                                <!-- Publish Report -->
+                                <button class="w-full flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors">
+                                    <div class="w-8 h-8 bg-slate-200 rounded-lg flex items-center justify-center">
+                                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1 text-left">
+                                        <p class="text-sm font-medium text-slate-700">Publish Report</p>
+                                        <p class="text-xs text-slate-500">Generate shareable results report</p>
+                                    </div>
+                                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                    </svg>
+                                </button>
+                                
+                                <!-- Convert to Article -->
+                                <button class="w-full flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors">
+                                    <div class="w-8 h-8 bg-slate-200 rounded-lg flex items-center justify-center">
+                                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1 text-left">
+                                        <p class="text-sm font-medium text-slate-700">Convert to Article</p>
+                                        <p class="text-xs text-slate-500">Create analysis article from results</p>
+                                    </div>
+                                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                    </svg>
+                                </button>
+                                
+                                <!-- Duplicate Poll -->
+                                <button class="w-full flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors">
+                                    <div class="w-8 h-8 bg-slate-200 rounded-lg flex items-center justify-center">
+                                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1 text-left">
+                                        <p class="text-sm font-medium text-slate-700">Duplicate Poll</p>
+                                        <p class="text-xs text-slate-500">Create new poll from this template</p>
+                                    </div>
+                                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                    </svg>
+                                </button>
+                                
+                                <!-- Delete Poll -->
+                                <button class="w-full flex items-center gap-3 p-3 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors">
+                                    <div class="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
+                                        <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1 text-left">
+                                        <p class="text-sm font-medium text-red-700">Delete Poll</p>
+                                        <p class="text-xs text-red-500">Permanently remove this poll</p>
+                                    </div>
+                                    <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                    </svg>
+                                </button>
+                                
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- ====================================== -->
+            <!-- SECTION 10: INTERNAL NOTES            -->
+            <!-- ====================================== -->
+            <section class="px-4 pb-4">
+                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                    <button 
+                        onclick="toggleSection('notes-section')"
+                        class="w-full px-4 py-3 flex items-center justify-between bg-slate-50 border-b border-slate-200"
+                    >
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                            </svg>
+                            <span class="text-sm font-semibold text-slate-700">Internal Notes</span>
+                            <span class="px-1.5 py-0.5 text-[10px] font-medium text-amber-700 bg-amber-100 rounded">Private</span>
+                        </div>
+                        <svg id="notes-section-icon" class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    
+                    <div id="notes-section" class="section-content">
+                        <div class="p-4 space-y-4">
+                            
+                            <!-- Notes Input -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-2">Add Note</label>
+                                <textarea 
+                                    id="note-input"
+                                    rows="3"
+                                    placeholder="Write internal observations, strategies, or learnings..."
+                                    class="w-full px-3 py-2 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                                ></textarea>
+                                <div class="flex justify-end mt-2">
+                                    <button onclick="addNote()" class="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
+                                        Save Note
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Existing Notes -->
+                            <div id="notes-list" class="space-y-3">
+                                
+                                <!-- Note 1 -->
+                                <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="flex-1">
+                                            <p class="text-sm text-slate-700">Option B gained significant traction after we shared the detailed feature breakdown in the email campaign. Consider including more context in future polls.</p>
+                                        </div>
+                                        <button class="text-slate-400 hover:text-red-500 transition-colors">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                    <div class="flex items-center gap-2 mt-2 pt-2 border-t border-amber-200">
+                                        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face" alt="User" class="w-5 h-5 rounded-full">
+                                        <span class="text-xs text-slate-500">John Smith</span>
+                                        <span class="text-xs text-slate-400">Oct 18, 2024 at 3:45 PM</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Note 2 -->
+                                <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="flex-1">
+                                            <p class="text-sm text-slate-700">Engineering team prefers Option C but business stakeholders are leaning towards B. Need to schedule alignment meeting before final decision.</p>
+                                        </div>
+                                        <button class="text-slate-400 hover:text-red-500 transition-colors">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                    <div class="flex items-center gap-2 mt-2 pt-2 border-t border-amber-200">
+                                        <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face" alt="User" class="w-5 h-5 rounded-full">
+                                        <span class="text-xs text-slate-500">Sarah Wilson</span>
+                                        <span class="text-xs text-slate-400">Oct 16, 2024 at 11:20 AM</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Note 3 - Strategy Insight -->
+                                <div class="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                                        </svg>
+                                        <span class="text-xs font-semibold text-blue-700">Strategy Insight</span>
+                                    </div>
+                                    <p class="text-sm text-slate-700">For next quarter's poll, segment voters by department to get more actionable insights. Current data suggests different priorities across teams.</p>
+                                    <div class="flex items-center gap-2 mt-2 pt-2 border-t border-blue-200">
+                                        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face" alt="User" class="w-5 h-5 rounded-full">
+                                        <span class="text-xs text-slate-500">John Smith</span>
+                                        <span class="text-xs text-slate-400">Oct 15, 2024 at 9:00 AM</span>
+                                    </div>
+                                </div>
+                                
+                            </div>
+                            
+                            <!-- Learnings Section -->
+                            <div class="pt-4 border-t border-slate-200">
+                                <h4 class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-3">Key Learnings for Future Polls</h4>
+                                <div class="space-y-2">
+                                    <div class="flex items-start gap-2">
+                                        <span class="w-5 h-5 bg-emerald-100 rounded flex items-center justify-center flex-shrink-0 mt-0.5">
+                                            <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                        </span>
+                                        <span class="text-xs text-slate-600">Email campaigns drive 3x more engagement than internal links</span>
+                                    </div>
+                                    <div class="flex items-start gap-2">
+                                        <span class="w-5 h-5 bg-emerald-100 rounded flex items-center justify-center flex-shrink-0 mt-0.5">
+                                            <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                        </span>
+                                        <span class="text-xs text-slate-600">Peak voting happens between 2-4 PM across time zones</span>
+                                    </div>
+                                    <div class="flex items-start gap-2">
+                                        <span class="w-5 h-5 bg-emerald-100 rounded flex items-center justify-center flex-shrink-0 mt-0.5">
+                                            <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                        </span>
+                                        <span class="text-xs text-slate-600">Detailed option descriptions increase participation by 23%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- ====================================== -->
+            <!-- FOOTER SPACER                         -->
+            <!-- ====================================== -->
+            <div class="h-4"></div>
+            
+        </main>
+        
+        <!-- ========================================== -->
+        <!-- STICKY BOTTOM ACTION BAR                  -->
+        <!-- ========================================== -->
+        <div class="sticky bottom-0 bg-white border-t border-slate-200 px-4 py-3 flex items-center gap-3">
+            <button class="flex-1 py-2.5 px-4 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
+                Edit Poll
+            </button>
+            <button class="flex-1 py-2.5 px-4 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                </svg>
+                Share Results
+            </button>
+        </div>
+        
+    </div>
+    
+    <!-- ============================================== -->
+    <!-- JAVASCRIPT                                    -->
+    <!-- ============================================== -->
+    <script>
+        // =====================================
+        // SECTION TOGGLE FUNCTIONALITY
+        // =====================================
+        function toggleSection(sectionId) {
+            const section = document.getElementById(sectionId);
+            const icon = document.getElementById(sectionId + '-icon');
+            
+            if (section.classList.contains('collapsed')) {
+                section.classList.remove('collapsed');
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                section.classList.add('collapsed');
+                icon.style.transform = 'rotate(-90deg)';
+            }
+        }
+        
+        // =====================================
+        // ADD NOTE FUNCTIONALITY
+        // =====================================
+        function addNote() {
+            const input = document.getElementById('note-input');
+            const noteText = input.value.trim();
+            
+            if (!noteText) {
+                alert('Please enter a note before saving.');
+                return;
+            }
+            
+            const notesList = document.getElementById('notes-list');
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-US', { 
+                month: 'short', 
+                day: 'numeric', 
+                year: 'numeric' 
+            });
+            const timeStr = now.toLocaleTimeString('en-US', { 
+                hour: 'numeric', 
+                minute: '2-digit',
+                hour12: true 
+            });
+            
+            const newNote = document.createElement('div');
+            newNote.className = 'p-3 bg-amber-50 border border-amber-200 rounded-lg';
+            newNote.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex-1">
+                        <p class="text-sm text-slate-700">${escapeHtml(noteText)}</p>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="text-slate-400 hover:text-red-500 transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="flex items-center gap-2 mt-2 pt-2 border-t border-amber-200">
+                    <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face" alt="User" class="w-5 h-5 rounded-full">
+                    <span class="text-xs text-slate-500">You</span>
+                    <span class="text-xs text-slate-400">${dateStr} at ${timeStr}</span>
+                </div>
+            `;
+            
+            notesList.insertBefore(newNote, notesList.firstChild);
+            input.value = '';
+        }
+        
+        // =====================================
+        // UTILITY FUNCTIONS
+        // =====================================
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // =====================================
+        // CHART ANIMATION ON LOAD
+        // =====================================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Animate chart bars
+            const chartBars = document.querySelectorAll('.chart-bar');
+            chartBars.forEach((bar, index) => {
+                const width = bar.style.width;
+                bar.style.width = '0%';
+                setTimeout(() => {
+                    bar.style.width = width;
+                }, 100 + (index * 50));
+            });
+            
+            // Initialize tooltips or any other interactive elements
+            console.log('Poll Results Dashboard initialized');
+        });
+        
+        // =====================================
+        // EXPORT FUNCTIONALITY (PLACEHOLDER)
+        // =====================================
+        function exportResults(format) {
+            // Placeholder for export functionality
+            console.log(`Exporting results as ${format}`);
+            alert(`Export as ${format.toUpperCase()} - This would trigger a download in production.`);
+        }
+        
+        // =====================================
+        // SHARE FUNCTIONALITY (PLACEHOLDER)
+        // =====================================
+        function sharePoll() {
+            // Placeholder for share functionality
+            const shareUrl = window.location.href;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Q4 2024 Product Roadmap Priorities - Poll Results',
+                    text: 'Check out the results of our product roadmap poll',
+                    url: shareUrl
+                });
+            } else {
+                // Fallback: copy to clipboard
+                navigator.clipboard.writeText(shareUrl).then(() => {
+                    alert('Link copied to clipboard!');
+                });
+            }
+        }
+        
+        // =====================================
+        // REAL-TIME UPDATE SIMULATION
+        // =====================================
+        let lastSyncTime = new Date();
+        
+        function simulateRealTimeUpdate() {
+            // This would connect to a WebSocket or polling mechanism in production
+            setInterval(() => {
+                lastSyncTime = new Date();
+                // Update "last synced" text if needed
+            }, 120000); // Every 2 minutes
+        }
+        
+        // Initialize real-time updates
+        simulateRealTimeUpdate();
+    </script>
+    
+</body>
+</html>

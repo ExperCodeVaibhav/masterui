@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Profile Setup · PulseRate</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui']
+          }
+        }
+      }
+    }
+  </script>
+</head>
+
+<body class="bg-gray-100 font-sans">
+
+  <div class="min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-xl p-6">
+
+      <!-- HEADER -->
+      <div class="text-center mb-6">
+        <h1 class="text-2xl font-bold text-gray-900">Complete your profile</h1>
+        <p class="text-sm text-gray-500 mt-1">
+          This helps personalize your experience (optional)
+        </p>
+      </div>
+
+      <!-- FORM -->
+      <form id="profileForm" class="space-y-4">
+
+        <!-- Name -->
+        <div>
+          <label class="text-sm font-medium text-gray-700">Name</label>
+          <input
+            type="text"
+            id="name"
+            placeholder="Your full name"
+            class="w-full mt-1 px-4 py-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <!-- Age -->
+        <div>
+          <label class="text-sm font-medium text-gray-700">Age</label>
+          <input
+            type="number"
+            id="age"
+            placeholder="Your age"
+            class="w-full mt-1 px-4 py-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <!-- Country -->
+        <div>
+          <label class="text-sm font-medium text-gray-700">Country</label>
+          <select
+            id="country"
+            class="w-full mt-1 px-4 py-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          >
+            <option value="">Select country</option>
+            <option>India</option>
+            <option>United States</option>
+            <option>United Kingdom</option>
+          </select>
+        </div>
+
+        <!-- State -->
+        <div>
+          <label class="text-sm font-medium text-gray-700">State</label>
+          <select
+            id="state"
+            class="w-full mt-1 px-4 py-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          >
+            <option value="">Select state</option>
+            <option>Rajasthan</option>
+            <option>Maharashtra</option>
+            <option>Delhi</option>
+            <option>Karnataka</option>
+          </select>
+        </div>
+
+        <!-- City -->
+        <div>
+          <label class="text-sm font-medium text-gray-700">City</label>
+          <select
+            id="city"
+            class="w-full mt-1 px-4 py-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          >
+            <option value="">Select city</option>
+            <option>Jaipur</option>
+            <option>Mumbai</option>
+            <option>Delhi</option>
+            <option>Bengaluru</option>
+          </select>
+        </div>
+
+        <!-- Interested Categories -->
+        <div>
+          <label class="text-sm font-medium text-gray-700">
+            Interested Categories
+          </label>
+          <select
+            id="categories"
+            multiple
+            class="w-full mt-1 px-4 py-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          >
+            <option>Politics & Policy</option>
+            <option>Brands</option>
+            <option>Public Services</option>
+            <option>Technology</option>
+            <option>Entertainment</option>
+            <option>Food & Dining</option>
+          </select>
+          <p class="text-xs text-gray-400 mt-1">
+            Hold Ctrl / Cmd to select multiple
+          </p>
+        </div>
+
+        <!-- Alternate Mobile -->
+        <div>
+          <label class="text-sm font-medium text-gray-700">
+            Alternate Mobile (optional)
+          </label>
+          <input
+            type="tel"
+            id="altMobile"
+            placeholder="Alternate mobile number"
+            class="w-full mt-1 px-4 py-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <!-- Email -->
+        <div>
+          <label class="text-sm font-medium text-gray-700">
+            Email (optional)
+          </label>
+          <input
+            type="email"
+            id="email"
+            placeholder="you@example.com"
+            class="w-full mt-1 px-4 py-3 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="flex flex-col sm:flex-row gap-3 pt-4">
+          <button
+            type="button"
+            onclick="saveProfile()"
+            class="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 transition"
+          >
+            Save & Continue
+          </button>
+
+          <button
+            type="button"
+            onclick="skipProfile()"
+            class="flex-1 bg-gray-200 text-gray-700 py-3 rounded-xl font-semibold hover:bg-gray-300 transition"
+          >
+            Skip for now
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script>
+    function saveProfile() {
+      const profile = {
+        name: document.getElementById('name').value,
+        age: document.getElementById('age').value,
+        country: document.getElementById('country').value,
+        state: document.getElementById('state').value,
+        city: document.getElementById('city').value,
+        categories: Array.from(
+          document.getElementById('categories').selectedOptions
+        ).map(o => o.value),
+        altMobile: document.getElementById('altMobile').value,
+        email: document.getElementById('email').value
+      };
+
+      localStorage.setItem('userProfile', JSON.stringify(profile));
+      localStorage.setItem('profileCompleted', 'true');
+
+      window.location.href = 'index.html';
+    }
+
+    function skipProfile() {
+      localStorage.setItem('profileCompleted', 'false');
+      window.location.href = 'index.html';
+    }
+  </script>
+
+</body>
+</html>
